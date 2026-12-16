@@ -1,86 +1,147 @@
-/**
+/*
  * SPDX-License-Identifier: EUPL-1.2 OR LicenseRef-commercial
- *
- * Copyright (c) 2012-2026 mgm technology partners GmbH
- *
- * Dual License
- * ------------
- * This source file is part of the mgm A12 Platform and available under
- * a choice of two different licenses:
- *
- * 1. Open-Source License – EUPL v1.2
- *    You may redistribute and/or modify this file under the terms of the
- *    European Union Public License, version 1.2 - see https://eupl.eu/.
- *
- * 2. Commercial License
- *    Alternatively, you may obtain a commercial license from
- *    mgm technology partners GmbH, that permits use of this software
- *    under different terms (including support and maintenance services).
- *
- *    Please contact a12-license@mgm-tp.com for more information.
- *
- * You must select and comply with exactly one of the above license options.
- *
- * Warranty Disclaimer (applies to either option)
- * ----------------------------------------------
- * THIS SOFTWARE IS PROVIDED “AS IS” AND WITHOUT WARRANTY OF ANY KIND,
- * WHETHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
- * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
- * NON-INFRINGEMENT, EXCEPT WHERE SUCH DISCLAIMERS ARE HELD TO BE
- * LEGALLY INVALID. SEE THE RESPECTIVE LICENSE TEXT FOR DETAILS.
+ * Copyright (c) 2012-2027 mgm technology partners GmbH
+ * See LICENSE file for details. For commercial licensing: a12-license@mgm-tp.com
  */
 
-import { applyTransform } from "@hypermod/utils";
+import { testRecipe } from "@com.mgmtp.a12.devtools/codemod";
 
-import transformer from "../transform.js";
+import { replaceTaskOverviewDataProviderRecipe } from "../transform.js";
 
 function inputWithDataProvider(dataProviderExpression: string): string {
-	return `
-			import { TaskOverviewDataProvider } from "@com.mgmtp.a12.workflows/workflows-core/lib/data/taskOverviewDataProvider";
+	return `import { TaskOverviewDataProvider } from "@com.mgmtp.a12.workflows/workflows-core/lib/data/taskOverviewDataProvider";
 
-			export function setup(): PreviewAppClientSetup {
-				const dataHandlers: DataProvider[] = [
-				    createCddDataProvider(),
-				    createEmptyDocumentDataProvider(),
-				    ${dataProviderExpression},
-				    RelationshipFactories.createRelationshipDataProvider(),
-				    TreeEngineFactories.createDataProvider(),
-				    ...OverviewEngineFactories.createDataProviders(),
-				    TreeEngineServerConnectorFactories.createDataProvider({ preloadChildNodes: true }),
-				    platformSingleDocumentDataProvider,
-				];
-			}
-		`;
+export function setup(): PreviewAppClientSetup {
+	const dataHandlers: DataProvider[] = [
+		createCddDataProvider(),
+		createEmptyDocumentDataProvider(),
+		${dataProviderExpression},
+		RelationshipFactories.createRelationshipDataProvider(),
+		...OverviewEngineFactories.createDataProviders(),
+		platformSingleDocumentDataProvider
+	];
+}
+`;
 }
 
-const expectedOutput = `
-			"import { WorkflowsFactories } from "@com.mgmtp.a12.workflows/workflows-core/lib/factories";
-
-						export function setup(): PreviewAppClientSetup {
-							const dataHandlers: DataProvider[] = [
-							    createCddDataProvider(),
-							    createEmptyDocumentDataProvider(),
-							    RelationshipFactories.createRelationshipDataProvider(),
-							    TreeEngineFactories.createDataProvider(),
-							    ...OverviewEngineFactories.createDataProviders(WorkflowsFactories.createDataLoader()),
-							    TreeEngineServerConnectorFactories.createDataProvider({ preloadChildNodes: true }),
-							    platformSingleDocumentDataProvider,
-							];
-						}"
-		`;
-
 it("should insert workflowsDataLoader as argument into Overview Engine's dataProvider and remove new TaskOverviewDataProvider()", async () => {
-	const result = await applyTransform(transformer, inputWithDataProvider("new TaskOverviewDataProvider()"), {
-		parser: "ts"
-	});
+	const result = await testRecipe(
+		replaceTaskOverviewDataProviderRecipe,
+		inputWithDataProvider("new TaskOverviewDataProvider()")
+	);
 
-	expect(result).toMatchInlineSnapshot(expectedOutput);
+	expect(result).toMatchInlineSnapshot(`
+		"import { WorkflowsFactories } from "@com.mgmtp.a12.workflows/workflows-core/lib/factories";
+
+		export function setup(): PreviewAppClientSetup {
+			const dataHandlers: DataProvider[] = [
+				createCddDataProvider(),
+				createEmptyDocumentDataProvider(),
+				RelationshipFactories.createRelationshipDataProvider(),
+				...OverviewEngineFactories.createDataProviders(WorkflowsFactories.createDataLoader()),
+				platformSingleDocumentDataProvider
+			];
+		}
+		"
+	`);
 });
 
 it("should insert workflowsDataLoader as argument into Overview Engine's dataProvider and remove taskOverviewDataProvider", async () => {
-	const result = await applyTransform(transformer, inputWithDataProvider("taskOverviewDataProvider"), { parser: "ts" });
+	const result = await testRecipe(
+		replaceTaskOverviewDataProviderRecipe,
+		inputWithDataProvider("taskOverviewDataProvider")
+	);
 
-	expect(result).toMatchInlineSnapshot(expectedOutput);
+	expect(result).toBe(
+		await testRecipe(replaceTaskOverviewDataProviderRecipe, inputWithDataProvider("new TaskOverviewDataProvider()"))
+	);
+});
+
+it("should add WorkflowsFactories to an existing factories import", async () => {
+	const result = await testRecipe(
+		replaceTaskOverviewDataProviderRecipe,
+		`import { taskOverviewDataProvider } from "@com.mgmtp.a12.workflows/workflows-core/lib/data/taskOverviewDataProvider";
+import { WorkflowsSagas } from "@com.mgmtp.a12.workflows/workflows-core/lib/factories";
+
+export const dataHandlers = [taskOverviewDataProvider, ...OverviewEngineFactories.createDataProviders()];
+`
+	);
+
+	expect(result).toMatchInlineSnapshot(`
+		"import { WorkflowsSagas, WorkflowsFactories } from "@com.mgmtp.a12.workflows/workflows-core/lib/factories";
+
+		export const dataHandlers = [...OverviewEngineFactories.createDataProviders(WorkflowsFactories.createDataLoader())];
+		"
+	`);
+});
+
+it("should leave a TaskOverviewDataProvider outside the data provider list for manual migration", async () => {
+	const result = await testRecipe(
+		replaceTaskOverviewDataProviderRecipe,
+		`import { TaskOverviewDataProvider } from "@com.mgmtp.a12.workflows/workflows-core/lib/data/taskOverviewDataProvider";
+
+const taskOverview = new TaskOverviewDataProvider();
+
+export const dataHandlers = [taskOverview, ...OverviewEngineFactories.createDataProviders()];
+`
+	);
+
+	expect(result).toContain("const taskOverview = new TaskOverviewDataProvider();");
+	expect(result).toContain("...OverviewEngineFactories.createDataProviders(WorkflowsFactories.createDataLoader())");
+});
+
+it("should leave a file untouched whose createDataProviders call is not spread into an array", async () => {
+	const input = `import { taskOverviewDataProvider } from "@com.mgmtp.a12.workflows/workflows-core/lib/data/taskOverviewDataProvider";
+
+const overviewEngineDataProviders = OverviewEngineFactories.createDataProviders();
+
+export const dataHandlers = [taskOverviewDataProvider, ...overviewEngineDataProviders];
+`;
+
+	expect(await testRecipe(replaceTaskOverviewDataProviderRecipe, input)).toBe(input);
+});
+
+it("should remove the provider only from the array the createDataProviders call is spread into", async () => {
+	const result = await testRecipe(
+		replaceTaskOverviewDataProviderRecipe,
+		`import { taskOverviewDataProvider } from "@com.mgmtp.a12.workflows/workflows-core/lib/data/taskOverviewDataProvider";
+
+export const otherProviders = [taskOverviewDataProvider];
+
+export const dataHandlers = [taskOverviewDataProvider, ...OverviewEngineFactories.createDataProviders()];
+`
+	);
+
+	expect(result).toMatchInlineSnapshot(`
+		"import { WorkflowsFactories } from "@com.mgmtp.a12.workflows/workflows-core/lib/factories";
+
+		export const otherProviders = [taskOverviewDataProvider];
+
+		export const dataHandlers = [...OverviewEngineFactories.createDataProviders(WorkflowsFactories.createDataLoader())];
+		"
+	`);
+});
+
+it("should remove a provider import whose specifier carries a file extension", async () => {
+	const result = await testRecipe(
+		replaceTaskOverviewDataProviderRecipe,
+		`import { taskOverviewDataProvider } from "@com.mgmtp.a12.workflows/workflows-core/lib/data/taskOverviewDataProvider.js";
+
+export const dataHandlers = [taskOverviewDataProvider, ...OverviewEngineFactories.createDataProviders()];
+`
+	);
+
+	expect(result).not.toContain("taskOverviewDataProvider");
+	expect(result).toContain("...OverviewEngineFactories.createDataProviders(WorkflowsFactories.createDataLoader())");
+});
+
+it("should be idempotent", async () => {
+	const once = await testRecipe(
+		replaceTaskOverviewDataProviderRecipe,
+		inputWithDataProvider("taskOverviewDataProvider")
+	);
+
+	expect(await testRecipe(replaceTaskOverviewDataProviderRecipe, once)).toBe(once);
 });
 
 it("should not transform files without import of taskOverviewDataProvider and OverviewEngineFactories.createDataProviders call", async () => {
@@ -88,7 +149,7 @@ it("should not transform files without import of taskOverviewDataProvider and Ov
 		`
     import { OtherFactory } from "@example/lib";
     import { taskOverviewDataProvider } from "@com.mgmtp.a12.workflows/workflows-core/lib/data/taskOverviewDataProvider";
-    
+
     export function setup() {
       return [
         ...OtherFactory.createDataProviders(),
@@ -98,7 +159,7 @@ it("should not transform files without import of taskOverviewDataProvider and Ov
     `,
 		`
     import { TaskOverviewDataProvider } from "@com.mgmtp.a12.workflows/workflows-core/lib/data/taskOverviewDataProvider";
-    
+
     export function setup() {
       const dataProvider = new TaskOverviewDataProvider();
       return [dataProvider];
@@ -106,7 +167,7 @@ it("should not transform files without import of taskOverviewDataProvider and Ov
     `,
 		`
     import { OverviewEngineFactories } from "@com.mgmtp.a12.overviewengine/overviewengine-core/lib/main/client-extensions";
-    
+
     export function setup() {
       return [
         ...OverviewEngineFactories.createApplicationSagas()
@@ -115,7 +176,7 @@ it("should not transform files without import of taskOverviewDataProvider and Ov
     `,
 		`
     import { OverviewEngineFactories } from "@com.mgmtp.a12.overviewengine/overviewengine-core/lib/main/client-extensions";
-    
+
     export function setup() {
       return [
         ...OverviewEngineFactories.createDataProviders()
@@ -125,11 +186,6 @@ it("should not transform files without import of taskOverviewDataProvider and Ov
 	];
 
 	for (const testCase of testCases) {
-		const result = await applyTransform(transformer, testCase, { parser: "ts" });
-
-		// Ignore whitespace differences for comparison
-		const normalizedResult = result.replace(/\s+/g, "");
-		const normalizedTestCase = testCase.replace(/\s+/g, "");
-		expect(normalizedResult).toBe(normalizedTestCase);
+		expect(await testRecipe(replaceTaskOverviewDataProviderRecipe, testCase)).toBe(testCase);
 	}
 });

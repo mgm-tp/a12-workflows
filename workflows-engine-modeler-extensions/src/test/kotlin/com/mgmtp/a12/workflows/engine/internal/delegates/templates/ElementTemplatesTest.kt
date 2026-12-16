@@ -1,10 +1,9 @@
-/**
- * (c) copyright 2012-2026 mgm technology partners GmbH.
- * This software, the underlying source code and other artifacts are protected by copyright.
- * All rights, in particular the right to use, reproduce, publish and edit are reserved.
- * A simple right of use (license) can be acquired for use, duplication, publication, editing etc..
- * Requests for this can be made at A12-license@mgm-tp.com or other official channels of the copyright holder.
+/*
+ * SPDX-License-Identifier: EUPL-1.2 OR LicenseRef-commercial
+ * Copyright (c) 2012-2027 mgm technology partners GmbH
+ * See LICENSE file for details. For commercial licensing: a12-license@mgm-tp.com
  */
+
 package com.mgmtp.a12.workflows.engine.internal.delegates.templates
 
 import io.kotest.matchers.shouldBe
@@ -28,20 +27,19 @@ private class ElementTemplatesTest {
     @ParameterizedTest
     @MethodSource("getElementTemplates")
     fun `should verify all element template versions share the same template id`(parsedElementTemplate: JSONArray) {
-       var elementTemplateId = ""
-       parsedElementTemplate.forEach { elementTemplateVersion ->
-           val currentElementTemplateVersionId = (elementTemplateVersion as JSONObject).getString(ELEMENT_TEMPLATE_ID)
-           if(elementTemplateId == "") {
-               elementTemplateId = currentElementTemplateVersionId
-           }
-           else {
-               elementTemplateId shouldBe currentElementTemplateVersionId
-           }
-       }
+        var elementTemplateId = ""
+        parsedElementTemplate.forEach { elementTemplateVersion ->
+            val currentElementTemplateVersionId = (elementTemplateVersion as JSONObject).getString(ELEMENT_TEMPLATE_ID)
+            if (elementTemplateId == "") {
+                elementTemplateId = currentElementTemplateVersionId
+            } else {
+                elementTemplateId shouldBe currentElementTemplateVersionId
+            }
+        }
         elementTemplateId shouldNotBe ""
     }
 
-     fun getElementTemplates(): Stream<JSONArray> {
+    fun getElementTemplates(): Stream<JSONArray> {
         var parsedElementTemplates: Stream<JSONArray> = Stream.empty()
         val elementTemplateDirectory = File(ELEMENT_TEMPLATE_DIRECTORY_PATH)
         elementTemplateDirectory.listFiles()!!.forEach { file ->

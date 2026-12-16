@@ -1,17 +1,10 @@
 import org.gradle.internal.os.OperatingSystem
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 apply plugin: "maven-publish"
 apply plugin: "org.jetbrains.kotlin.jvm"
 
 test {
     useJUnitPlatform()
-}
-
-java {
-    sourceCompatibility(JavaVersion.VERSION_21)
-    targetCompatibility(JavaVersion.VERSION_21)
 }
 
 dependencies {
@@ -21,13 +14,6 @@ dependencies {
     testImplementation project(":workflows-engine")
     testImplementation libs.bundles.kotlin
     testImplementation libs.json.standard
-}
-
-tasks.withType(KotlinCompile).configureEach {
-    compilerOptions {
-        freeCompilerArgs.addAll("-Xjsr305=strict","-java-parameters")
-        jvmTarget.set(JvmTarget.JVM_21)
-    }
 }
 
 def installCustomLintRulesPlugin = tasks.register("installCustomLintRulesPlugin", Exec) { Exec exec ->

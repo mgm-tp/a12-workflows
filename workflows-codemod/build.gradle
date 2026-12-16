@@ -1,6 +1,3 @@
-import groovy.json.JsonBuilder
-import groovy.json.JsonSlurper
-
 plugins {
     alias libs.plugins.node
     alias libs.plugins.artifact.publish
@@ -9,16 +6,6 @@ plugins {
 
 clean.doFirst {
     delete "lib", "node_modules", "target"
-}
-
-tasks.register("syncVersions") {
-    group("build")
-    doFirst {
-        def jsonFile = new File("${projectDir}/package.json")
-        def parsedJson = new JsonSlurper().parseText(jsonFile.text)
-        parsedJson.version = version
-        jsonFile.text = new JsonBuilder(parsedJson).toPrettyString()
-    }
 }
 
 tasks.register("reportTestCoverage", NpmTask) {
@@ -36,5 +23,5 @@ a12Publish {
 }
 
 tasks.named("npmPublish").configure {
-    dependsOn(syncVersions, tasks.named("assemble"))
+    dependsOn(tasks.named("assemble"))
 }

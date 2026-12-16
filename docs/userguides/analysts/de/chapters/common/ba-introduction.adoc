@@ -1,0 +1,23 @@
+////
+SPDX-License-Identifier: EUPL-1.2 OR LicenseRef-commercial
+Copyright (c) 2012-2027 mgm technology partners GmbH
+See LICENSE file for details. For commercial licensing: a12-license@mgm-tp.com
+////
+
+= Einführung
+
+A12 Workflows (A12WF) integriert Business Process Model and Notation (BPMN) und Decision Model and Notation (DMN) in A12. Damit werden sowohl die grafische Modellierung als auch die Ausführung serverseitiger Workflows ermöglicht.
+
+So lässt sich das fachliche Verhalten ganzer A12-Anwendungen modellieren. Der Schwerpunkt liegt auf halbautomatisierten, lang laufenden Workflows, die mehrere Rollen und komplexe Autorisierungsregeln umfassen. Solche Autorisierungsregeln werden mithilfe von link:/docs/UAA/uaa-documentation-src/index.html[_UAA_,role=internal] definiert und ausgeführt.
+
+[NOTE]
+====
+Diese Dokumentation beschreibt die Integration von BPMN- und DMN-Modellen mit anderen A12-Modellen in Ihrem Projekt.
+Weitere Informationen zur BPMN- und DMN-Modellierung finden Sie unter <<further-resources>>.
+====
+
+Die integrierten Modellierungsmöglichkeiten umfassen von Menschen und Maschinen ausgeführte Prozessschritte, deren Verbindungen untereinander sowie Geschäftsregeln, die verschiedene Prozesspfade auslösen. Für automatisierte Prozessschritte stehen mehrere vorgefertigte Automatisierungen zur Verfügung – beispielsweise zum Versenden einer E-Mail oder zum Verknüpfen zweier Documents.
+
+Individuelle Automatisierungen können gegen eine klar definierte API implementiert und anschließend von Modelern verwendet werden. Darüber hinaus kann benutzerdefinierter Code auf bereitgestellte Events reagieren, etwa auf den Abschluss eines Tasks.
+
+All dies wird durch die Anbindung der Drittanbieter-Prozess-Engine CIB 7 an den A12-Stack erreicht. Zu diesem Zweck stellt A12 Workflows einen maßgeschneiderten, A12-fähigen CIB 7-Service sowie Erweiterungen für link:/docs/DATA_SERVICES/dataservices-documentation-src/index.html[_Data Services_,role=internal] und link:/docs/CLIENT/client-documentation-bundle/index.html[_Client_,role=internal] bereit.

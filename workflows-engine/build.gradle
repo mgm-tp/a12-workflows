@@ -47,6 +47,7 @@ dependencies {
     implementation libs.vulnerabilityOverrides.snakeyaml
 
     // A12 DS Client
+    api platform(libs.a12.dataservices.parent)
     api libs.a12.dataservices.client.autoconfig
     api libs.a12.dataservices.domain
 

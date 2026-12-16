@@ -6,7 +6,8 @@
     "description": "Correlates a message to a message catch event with same business key, e.g. to initiate a status change. Passes all process variables per default.",
     "version": 2,
     "appliesTo": [
-      "bpmn:IntermediateThrowEvent"
+      "bpmn:IntermediateThrowEvent",
+      "bpmn:EndEvent"
     ],
     "properties": [
       {

@@ -1,33 +1,7 @@
 /*
  * SPDX-License-Identifier: EUPL-1.2 OR LicenseRef-commercial
- *
- * Copyright (c) 2012-2026 mgm technology partners GmbH
- *
- * Dual License
- * ------------
- * This source file is part of the mgm A12 Platform and available under
- * a choice of two different licenses:
- *
- * 1. Open-Source License – EUPL v1.2
- *    You may redistribute and/or modify this file under the terms of the
- *    European Union Public License, version 1.2 - see https://eupl.eu/.
- *
- * 2. Commercial License
- *    Alternatively, you may obtain a commercial license from
- *    mgm technology partners GmbH, that permits use of this software
- *    under different terms (including support and maintenance services).
- *
- *    Please contact a12-license@mgm-tp.com for more information.
- *
- * You must select and comply with exactly one of the above license options.
- *
- * Warranty Disclaimer (applies to either option)
- * ----------------------------------------------
- * THIS SOFTWARE IS PROVIDED "AS IS" AND WITHOUT WARRANTY OF ANY KIND,
- * WHETHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
- * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
- * NON-INFRINGEMENT, EXCEPT WHERE SUCH DISCLAIMERS ARE HELD TO BE
- * LEGALLY INVALID. SEE THE RESPECTIVE LICENSE TEXT FOR DETAILS.
+ * Copyright (c) 2012-2027 mgm technology partners GmbH
+ * See LICENSE file for details. For commercial licensing: a12-license@mgm-tp.com
  */
 
 package com.mgmtp.a12.workflows.engine.internal.delegates.relationship
@@ -48,11 +22,32 @@ import org.springframework.stereotype.Component
 import java.io.IOException
 
 /**
- * Errors creating the link can be handled in BPMN model using the linkage error ID
+ * BPMN error code the relationship delegates raise when the link service throws an
+ * `IOException`.
+ *
+ * A failed connection to Data Services does not raise it: the Data Services client reports
+ * I/O failures as Spring `RestClientException`, which fails the service task (incident).
  */
 const val LINKAGE_ERROR_ID = "RelationshipLinkageError"
+
+/**
+ * BPMN error code [RelationshipLinkDelegate] raises when the new link would exceed the upper
+ * bound of a role defined in the Relationship Model.
+ */
 const val LIMIT_REACHED_ID = "LinkLimitReachedError"
 
+/**
+ * Service task delegate `${createRelationshipLinkDelegate}`: links two documents in
+ * Data Services.
+ *
+ * All inputs are required (see [RelationshipLinkDelegateParameters]): `relationshipModel` names the Relationship Model; `sourceRole`/`sourceDocRef` and
+ * `targetRole`/`targetDocRef` bind a document to each role of the link.
+ * The id of the new link is stored in the local variable `newLinkId`.
+ *
+ * Raises the BPMN error [LIMIT_REACHED_ID] when a role's upper bound would be exceeded;
+ * `newLinkId` is then `null`. Any other Data Services error, including a failed connection,
+ * fails the service task (incident); see [LINKAGE_ERROR_ID].
+ */
 @Component(CREATE_LINK_DELEGATE)
 class RelationshipLinkDelegate(private val relationshipLinkService: RelationshipLinkService) : JavaDelegate {
 
@@ -123,6 +118,7 @@ class RelationshipLinkDelegate(private val relationshipLinkService: Relationship
     ).also { logger().debug(it.toString()) }
 }
 
+/** Inputs and outputs of [RelationshipLinkDelegate]; all inputs are required, output `newLinkId`. */
 class RelationshipLinkDelegateParameters :
     DelegateParameters(
         inputs = mapOf(

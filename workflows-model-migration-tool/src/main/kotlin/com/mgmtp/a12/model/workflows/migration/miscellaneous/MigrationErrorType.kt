@@ -1,49 +1,54 @@
 /*
  * SPDX-License-Identifier: EUPL-1.2 OR LicenseRef-commercial
- *
- * Copyright (c) 2012-2026 mgm technology partners GmbH
- *
- * Dual License
- * ------------
- * This source file is part of the mgm A12 Platform and available under
- * a choice of two different licenses:
- *
- * 1. Open-Source License – EUPL v1.2
- *    You may redistribute and/or modify this file under the terms of the
- *    European Union Public License, version 1.2 - see https://eupl.eu/.
- *
- * 2. Commercial License
- *    Alternatively, you may obtain a commercial license from
- *    mgm technology partners GmbH, that permits use of this software
- *    under different terms (including support and maintenance services).
- *
- *    Please contact a12-license@mgm-tp.com for more information.
- *
- * You must select and comply with exactly one of the above license options.
- *
- * Warranty Disclaimer (applies to either option)
- * ----------------------------------------------
- * THIS SOFTWARE IS PROVIDED "AS IS" AND WITHOUT WARRANTY OF ANY KIND,
- * WHETHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
- * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
- * NON-INFRINGEMENT, EXCEPT WHERE SUCH DISCLAIMERS ARE HELD TO BE
- * LEGALLY INVALID. SEE THE RESPECTIVE LICENSE TEXT FOR DETAILS.
+ * Copyright (c) 2012-2027 mgm technology partners GmbH
+ * See LICENSE file for details. For commercial licensing: a12-license@mgm-tp.com
  */
 
 package com.mgmtp.a12.model.workflows.migration.miscellaneous
 
+/**
+ * Categories of errors that can occur during a model migration run.
+ *
+ * These values are set on [MigrationError.errorType] and allow callers to programmatically
+ * distinguish between different failure causes.
+ */
 enum class MigrationErrorType {
+    /** An unexpected error with no more specific category. */
     UNKNOWN_ERROR,
+
+    /** The migration configuration file could not be located. */
     CONFIG_FILE_NOT_FOUND,
+
+    /** The migration configuration file was found but could not be read. */
     CONFIG_FILE_NOT_READABLE,
+
+    /** The migration configuration file contains invalid XML. */
     CONFIG_FILE_INVALID_XML,
+
+    /** The source model version is not supported by any available migration step. */
     UNSUPPORTED_SOURCE_MODEL_VERSION,
+
+    /** The model file does not contain valid XML. */
     MODEL_CONTENT_INVALID_XML,
+
+    /** The model file's embedded version does not match the expected source version. */
     MODEL_CONTENT_UNEXPECTED_SOURCE_VERSION,
+
+    /** The model content is structurally unsupported by the migrator. */
     MODEL_CONTENT_NOT_SUPPORTED,
+
+    /** The migrated model is not valid against the target XML schema. */
     MODEL_CONTENT_RESULT_INVALID_XML,
+
+    /** The migrated model could not be written to the output stream. */
     MODEL_CONTENT_RESULT_NOT_WRITABLE,
+
+    /** A migration step has an unsupported configuration type. */
     STEP_UNSUPPORTED_TYPE,
+
+    /** A migration step failed while transforming the document. */
     STEP_MIGRATION_ERROR,
+
+    /** An error occurred while serializing or deserializing model data. */
     SERIALIZATION_ERROR,
 }

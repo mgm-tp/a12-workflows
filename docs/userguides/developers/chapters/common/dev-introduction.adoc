@@ -1,21 +1,8 @@
 ////
 SPDX-License-Identifier: EUPL-1.2 OR LicenseRef-commercial
-Copyright (c) 2012-2026 mgm technology partners GmbH
-Dual License
-This source file is part of the mgm A12 Platform and available under a choice of two different licenses:
-1. Open-Source License – EUPL v1.2
-You may redistribute and/or modify this file under the terms of the European Union Public License, version 1.2 - see https://eupl.eu/.
-2. Commercial License
-Alternatively, you may obtain a commercial license from mgm technology partners GmbH, that permits use of this software under different terms (including support and maintenance services).
-
-Please contact a12-license@mgm-tp.com for more information.
-
-You must select and comply with exactly one of the above license options.
-
-Warranty Disclaimer (applies to either option)
-THIS SOFTWARE IS PROVIDED “AS IS” AND WITHOUT WARRANTY OF ANY KIND, WHETHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT, EXCEPT WHERE SUCH DISCLAIMERS ARE HELD TO BE LEGALLY INVALID. SEE THE RESPECTIVE LICENSE TEXT FOR DETAILS.
+Copyright (c) 2012-2027 mgm technology partners GmbH
+See LICENSE file for details. For commercial licensing: a12-license@mgm-tp.com
 ////
-
 
 = Introduction
 
@@ -87,14 +74,14 @@ The entry points a project declares in its build or deploys, not the full set of
 | `@com.mgmtp.a12.workflows/workflows-core` (npm)
 | The client library: declared by the project's A12 Client module.
 
-| `a12-camunda` (Helm chart)
+| <<anchor-cbr-helm-chart,`a12-camunda`>> (Helm chart)
 | Kubernetes deployment of the Workflows Engine.
 |===
 
 `workflows-core` declares its platform context as peer dependencies, provided by the consuming application:
 the A12 client, Data Services access, Form Engine, Overview Engine, Relationship Engine, Kernel model facade, UAA authentication client, and the A12 utility libraries, together with Redux, Redux-Saga, and their TypeScript bindings.
 
-The recipes and transforms for upgrading between releases are described in <<anchor-automatic-migration,Automatic Migration>>.
+How to obtain and run the recipes and transforms for upgrading between releases is described in <<anchor-automatic-migration,Automatic Migration>>; the changes each one makes to your project are documented in the migration notes for the release you are upgrading to.
 
 [#technologies]
 == Technologies

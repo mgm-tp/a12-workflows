@@ -1,21 +1,8 @@
 ////
 SPDX-License-Identifier: EUPL-1.2 OR LicenseRef-commercial
-Copyright (c) 2012-2026 mgm technology partners GmbH
-Dual License
-This source file is part of the mgm A12 Platform and available under a choice of two different licenses:
-1. Open-Source License – EUPL v1.2
-You may redistribute and/or modify this file under the terms of the European Union Public License, version 1.2 - see https://eupl.eu/.
-2. Commercial License
-Alternatively, you may obtain a commercial license from mgm technology partners GmbH, that permits use of this software under different terms (including support and maintenance services).
-
-Please contact a12-license@mgm-tp.com for more information.
-
-You must select and comply with exactly one of the above license options.
-
-Warranty Disclaimer (applies to either option)
-THIS SOFTWARE IS PROVIDED “AS IS” AND WITHOUT WARRANTY OF ANY KIND, WHETHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT, EXCEPT WHERE SUCH DISCLAIMERS ARE HELD TO BE LEGALLY INVALID. SEE THE RESPECTIVE LICENSE TEXT FOR DETAILS.
+Copyright (c) 2012-2027 mgm technology partners GmbH
+See LICENSE file for details. For commercial licensing: a12-license@mgm-tp.com
 ////
-
 
 [[anchor-automatic-migration]]
 = Automatic Migration
@@ -31,70 +18,77 @@ For our backend components, we provide link:https://docs.openrewrite.org/[OpenRe
 
 === Recipes
 
+==== A12 Workflows 13.0.0
+
+For our version 13.0.0, we provide the following recipe which projects can run:
+
+`com.mgmtp.a12.workflows.UpgradeWorkflows_13_0_0`
+
+The recipe is first published with `workflows-rewrite` 13.0.1 — there is no `workflows-rewrite` 13.0.0 artifact. Use 13.0.1 or later.
+
+See <<anchor-migration-2026-06-tooling,2026.06>> for the changes this recipe makes and for the changes it does *not* cover.
+
 ==== A12 Workflows 12.0.0
 
 For our version 12.0.0, we provide the following recipe which projects can run:
 
 `com.mgmtp.a12.workflows.UpgradeWorkflows_12_0_0`
 
-This recipe will make the following changes:
+Use `workflows-rewrite` 12.2.2, the last 12.x release of the artifact — earlier 12.x versions lack some of the changes listed for this recipe.
 
-* Replaces all Camunda dependencies for Gradle & Maven with their CIB 7 equivalents
-* Replaces all Java imports from Camunda with their CIB 7 equivalents
-* Renames dependencies on `workflows-camunda-distribution` to `workflows-engine-distribution` (only works for certain dependency declarations)
-* Renames the workflows specific configuration properties and the respective environment variables. Have a look at the tables <<anchor-migration-2025-06-workflows-engine,here>>.
-* Renames artifact ID `workflows-camunda` and `workflows-camunda-distribution` to `workflows-engine` and `workflows-engine-distribution`
-* Renames `CamundaApplication` to `ProcessEngineApplication`
-* Renames imports that begin with `com.mgmtp.a12.workflows.camunda` to `com.mgmtp.a12.workflows.engine`
-* Removes the property `mgmtp.a12.workflows.extension.set-status-event-publishing.enabled` from any `.yaml` and `.properties` files
-* Changes the value of `mgmtp.a12.dataservices.query.mode` from `DISABLED` and `PARALLEL` to `EXCLUSIVE` in any `.yaml` and `.properties` files
-* Changes all occurences of `ProcessVariableBeforeDeserializationEvent` in `.kt/.java` files to `ProcessVariableAfterDeserializationEvent`
-* Renames the package `com.mgmtp.a12.workflows.extension.internal.operation.event` to `com.mgmtp.a12.workflows.extension.event`
-* Replaces `dataservices-embedded_jms` with `workflows-embedded_jms` in all `.yaml` and `.properties` files
-
-
-==== A12 Workflows 11.0.0
-
-For our 11.0.0 version, we provide the following recipe which projects can run:
-
-`com.mgmtp.a12.workflows.UpgradeWorkflows_11_0_0`
-
-This recipe will make the following changes:
-
-* Removes the `workflows-access` library dependency from all `package.json` files (this was easier to do using OpenRewrite rather than Codemod)
-** The `workflows-core` library now contains all contents from the `workflows-access` library, see also <<anchor-integration-frontend, A12 Workflows frontend integration>>
-* Renames configuration keys for the workflows async mode:
-** `mgmtp.a12.workflows.outbox.enabled` will change to `mgmtp.a12.workflows.extension.asynchronous-mode.enabled`
-** `mgmtp.a12.workflows.extension.outbox.consumers.embedded.enabled` will change to `mgmtp.a12.workflows.extension.asynchronous-mode.consumers.embedded.enabled`
-* Renames dependencies on `workflows-camunda-cbr-distribution` to `workflows-camunda-distribution` (only works for certain dependency declarations)
+See <<anchor-migration-2025-06,2025.06>> for the changes this recipe makes.
 
 [[anchor-codemod]]
-== Migrating with Codemod/Hypermod
+== Migrating with Codemod
 
-For our frontend module, we provide link:https://www.codeshiftcommunity.com/docs/[Hypermod] transformers via the artifact `com.mgmtp.a12.workflows/workflows-codemod`.
+For our frontend module, we provide codemod recipes via the artifact `com.mgmtp.a12.workflows/workflows-codemod`.
 
-You can run the transforms of this artifact with the following command (might be different depending on your CLI implementation):
+=== How to Run
 
-`npx @com.mgmtp.a12.workflows/workflows-codemod@<workflows-version> <path-to-your-frontend-sources> --targetVersion <version>`
+[source,bash]
+----
+npx @com.mgmtp.a12.workflows/workflows-codemod@<workflows-version> <version> <path-to-your-tsconfig>
+----
 
-For 2025.06, `<workflows-version>` is `12.0.0` and the corresponding `<version>` is `12`.
+* `<workflows-version>`: the `workflows-codemod` version that runs the recipes, 13.1.0 or later — usually the Workflows version you upgrade to.
+* `<version>`: the Workflows version you migrate to. Every recipe whose version range contains it runs. Use a full version such as `12.2.0`: a shortened one such as `12` is read as `12.0.0` and does not select the 12.2.0 recipes.
+* `<path-to-your-tsconfig>`: your `tsconfig.json` or a folder containing it. Only files the tsconfig includes are migrated.
 
-=== Transforms
+Versions before 13.1.0 used `npx @com.mgmtp.a12.workflows/workflows-codemod@<workflows-version> <path-to-your-frontend-sources> --targetVersion 12` instead.
 
-==== A12 Workflows 12.0.0
+=== Options
 
-The `workflows-codemod@12.0.0` will do the following changes:
+- `--list [<version>]`: Lists the available recipes, or only those a version selects
+- `--interactive`: Lets you pick a single recipe to run
+- `--no-git-check`: Skips the confirmation the tool asks for when the Git working directory has uncommitted changes, for example in CI or outside a Git repository
+- `--recursive <depth>`: Also migrates the tsconfig files of sub-projects up to the given depth
 
-* Removes TaskOverviewDataProvider defined as `new TaskOverviewDataProvider()` or `taskOverviewDataProvider` and inserts the Workflows specific Data Loader as argument into Overview Engine's Data provider.
-** Adjusts the imports respectively.
-** TaskOverviewDataProvider does not exist any more and Workflows Data Loader in combination with Overview Engine's Data provider enables showing tasks on the Workflows specific `TaskList`.
+=== Recipes
 
-==== A12 Workflows 11.0.0
+[cols="1,2,1,1",options="header"]
+|===
+| Workflows version | Recipe | `<version>` | Effects
 
-The `workflows-codemod@11.0.0` will do the following changes:
+| 13.1.0
+| `remove-explicit-workflows-data-providers`, optional.
+| `13.1.0`
+| <<anchor-migration-2026-06-data-providers,2026.06>>
 
-* Replacing all imports for the `workflows-access` library with imports for `workflows-core`
-** The `workflows-core` library now contains all contents from the `workflows-access` library, see also <<anchor-integration-frontend,A12 Workflows frontend integration>>
+| 13.0.0
+| None. Run the 12.2.0 recipes for the top-level imports.
+| `12.2.0`
+| <<anchor-migration-2026-06-tooling,2026.06>>
+
+| 12.2.0
+| `prefer-top-level-imports`, optional on 12.x. Also runs the 12.0.0 recipe, which leaves already migrated code unchanged.
+| `12.2.0`
+| <<anchor-migration-2025-06-codemod-12-2-0,2025.06>>
+
+| 12.0.0
+| `replace-task-overview-data-provider`
+| `12.0.0`
+| <<anchor-migration-2025-06,2025.06>>
+|===
 
 [[anchor-bpmn-model-migration-tool]]
 == BPMN Model Migration Tool

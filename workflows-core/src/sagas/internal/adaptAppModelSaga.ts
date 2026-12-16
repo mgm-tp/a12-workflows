@@ -1,33 +1,7 @@
-/**
+/*
  * SPDX-License-Identifier: EUPL-1.2 OR LicenseRef-commercial
- *
- * Copyright (c) 2012-2026 mgm technology partners GmbH
- *
- * Dual License
- * ------------
- * This source file is part of the mgm A12 Platform and available under
- * a choice of two different licenses:
- *
- * 1. Open-Source License – EUPL v1.2
- *    You may redistribute and/or modify this file under the terms of the
- *    European Union Public License, version 1.2 - see https://eupl.eu/.
- *
- * 2. Commercial License
- *    Alternatively, you may obtain a commercial license from
- *    mgm technology partners GmbH, that permits use of this software
- *    under different terms (including support and maintenance services).
- *
- *    Please contact a12-license@mgm-tp.com for more information.
- *
- * You must select and comply with exactly one of the above license options.
- *
- * Warranty Disclaimer (applies to either option)
- * ----------------------------------------------
- * THIS SOFTWARE IS PROVIDED “AS IS” AND WITHOUT WARRANTY OF ANY KIND,
- * WHETHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
- * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
- * NON-INFRINGEMENT, EXCEPT WHERE SUCH DISCLAIMERS ARE HELD TO BE
- * LEGALLY INVALID. SEE THE RESPECTIVE LICENSE TEXT FOR DETAILS.
+ * Copyright (c) 2012-2027 mgm technology partners GmbH
+ * See LICENSE file for details. For commercial licensing: a12-license@mgm-tp.com
  */
 
 import { put, type SagaGenerator, select } from "typed-redux-saga";
@@ -40,16 +14,25 @@ import {
 	type ApplicationSaga,
 	ApplicationModel,
 	ModelActions,
-	ModelSelectors
+	ModelSelectors,
+	ViewSelectors
 } from "@com.mgmtp.a12.client/client-core";
 import { OverviewActivity } from "@com.mgmtp.a12.overviewengine/overviewengine-core";
 import { LoggerFactory } from "@com.mgmtp.a12.utils/utils-logging";
 
 import { WorkflowsActions } from "../../actions/index.js";
-import { findFlow } from "../../utils/internal/appmodel/appmodelUtils.js";
-import { findA12wfObject } from "../../utils/internal/common/commonUtils.js";
+import {
+	appendScenesToFlow,
+	findFlowReferenceByName,
+	type FlowReference,
+	isMatchedByScene
+} from "../../utils/internal/appmodel/appmodelUtils.js";
+import {
+	findA12wfObject,
+	findTaskFormKey,
+	taskFormActivityDescriptor
+} from "../../utils/internal/common/commonUtils.js";
 
-type Flow = ApplicationModel.Flow;
 import DocumentListData = OverviewActivity.Data.DocumentListData;
 import adaptAppModel = WorkflowsActions.adaptAppModel;
 
@@ -58,6 +41,16 @@ type PushPayload = ActivityActions.PushPayload;
 type Scene = ApplicationModel.Scene;
 
 const logger = LoggerFactory.getLogger("adaptAppModelSaga");
+
+/**
+ * The latest application model this saga derived from an application model in the store, keyed by that stored model.
+ *
+ * Redux-saga defers a `put` issued while another dispatch is processed until that dispatch finishes, so a second run
+ * in the same batch (e.g. two task lists whose data is set together) still selects the stored model without the
+ * scenes of the first run. Building on the pending model keeps the scenes of both runs, like the in-place update of
+ * 13.0.2 did. Once a new model is stored, it is no key here and is used as is.
+ */
+const pendingApplicationModels = new WeakMap<ApplicationModel, ApplicationModel>();
 
 export const adaptAppModelSaga: ApplicationSaga.Descriptor = {
 	canHandle: (descriptor: Activity.Descriptor, action: Action<PushPayload>) => {
@@ -92,69 +85,95 @@ function* adaptAppModelFun(activityId: string, flowName: string, formComponentNa
 		return;
 	}
 	const data = (yield* select(ActivitySelectors.data(activity.id))) as DocumentListData;
-	const formKeys = data.documents.filter((s) => s != undefined).map(getTaskForm);
-	const applicationModel = yield* select(ModelSelectors.applicationModel());
-	const scenes = new Array<Scene>();
-	for (const taskForm of formKeys) {
-		if (taskForm) {
-			const newScene = yield* buildSceneFor(
-				taskForm.formKey,
-				taskForm.documentModelId,
-				flowName,
-				formComponentName,
-				applicationModel
-			);
-			if (newScene) {
-				scenes.push(newScene);
-			}
+	const tasks = data.documents.flatMap((document) => {
+		const taskForm = getTaskForm(document);
+		return document && taskForm ? [{ document, taskForm }] : [];
+	});
+	if (tasks.length === 0) {
+		return;
+	}
+
+	const storedApplicationModel = yield* select(ModelSelectors.applicationModel());
+	const applicationModel = pendingApplicationModels.get(storedApplicationModel) ?? storedApplicationModel;
+	const target = yield* resolveTargetFlow(activityId, applicationModel, flowName);
+	if (target === undefined) {
+		logger.warn(
+			`Cannot add the generated task form scenes for the task list of model "${activity.descriptor.model}": ` +
+				`there is no flow named "${flowName}" and no scene of the application model matches the task list ` +
+				`activity. Clicking a task in this task list will not open its form.`
+		);
+		return;
+	}
+	const listDescriptors = target.isNamedFlow
+		? []
+		: [...(yield* select(ActivitySelectors.initiatingPath(activity.id))), activity].map(({ descriptor }) => descriptor);
+
+	const handledSceneNames = sceneNames(applicationModel);
+	const newScenes = new Array<Scene>();
+	for (const { document, taskForm } of tasks) {
+		const sceneName = generatedSceneName(taskForm.formKey);
+		if (handledSceneNames.has(sceneName)) {
+			continue;
+		}
+		handledSceneNames.add(sceneName);
+		// Without the named flow, 13.0.2 and earlier generated no scenes, so the application model may model its own
+		// scenes for the task forms instead. Generating one would shadow such a scene if it comes later in model order.
+		const taskDescriptor = {
+			...taskFormActivityDescriptor(activity.descriptor, document.id),
+			formKey: findTaskFormKey(document)
+		};
+		if (target.isNamedFlow || !isMatchedByScene(applicationModel, [...listDescriptors, taskDescriptor])) {
+			newScenes.push(buildScene(sceneName, taskForm.formKey, taskForm.documentModelId, formComponentName));
 		}
 	}
-	if (scenes.length > 0) {
-		yield* updateAppModelInState(applicationModel);
+	if (newScenes.length > 0) {
+		logger.info(
+			`Adding ${newScenes.length} generated task form scene(s) to flow "${target.flow.flowName}" of module "${target.flow.moduleName}".`
+		);
+		const updatedApplicationModel = appendScenesToFlow(applicationModel, target.flow, newScenes);
+		pendingApplicationModels.set(storedApplicationModel, updatedApplicationModel);
+		yield* put(ModelActions.setApplicationModel({ model: updatedApplicationModel }));
 	}
 }
 
-// eslint-disable-next-line require-yield
-function* buildSceneFor(
-	taskForm: string,
-	documentModel: string,
-	flowName: string,
-	formComponentName: string,
-	applicationModel: ApplicationModel
-): SagaGenerator<Scene | undefined> {
-	const generatedSceneName = `_generated_${taskForm}Scene`;
-
-	const existingScene = findScene(applicationModel, generatedSceneName);
-
-	if (existingScene === undefined) {
-		const newScene = buildScene(generatedSceneName, taskForm, documentModel, formComponentName);
-		const sceneSuccessfullyAdded = addSceneToAppModel(newScene, applicationModel, flowName);
-		if (sceneSuccessfullyAdded) {
-			return newScene;
-		}
+/**
+ * Determines the flow that receives the generated task form scenes. The first flow with the given name (by default
+ * `TaskFlow`) keeps receiving them, so existing application models behave as before. Without such a flow, they go to
+ * the flow hosting the scene that client-core resolves for the task list activity (all match conditions of the scene
+ * and its prior scenes evaluated against the activity and its initiating activities, first match in model order).
+ */
+function* resolveTargetFlow(
+	activityId: string,
+	applicationModel: ApplicationModel,
+	flowName: string
+): SagaGenerator<{ flow: FlowReference; isNamedFlow: boolean } | undefined> {
+	const namedFlow = findFlowReferenceByName(applicationModel, flowName);
+	if (namedFlow !== undefined) {
+		return { flow: namedFlow, isNamedFlow: true };
 	}
-	return;
-}
-
-function* updateAppModelInState(updatedAppModel: ApplicationModel): SagaGenerator<void> {
-	yield* put(
-		ModelActions.setApplicationModel({
-			model: updatedAppModel
-		})
+	const sceneReference = yield* select(ViewSelectors.sceneReferenceByActivityId(activityId));
+	return (
+		sceneReference && {
+			flow: { moduleName: sceneReference.moduleName, flowName: sceneReference.flowName },
+			isNamedFlow: false
+		}
 	);
 }
 
-function findScene(appModel: ApplicationModel, sceneName: string): Scene | undefined {
-	for (const module of appModel.content.modules) {
-		for (const flow of module.flows) {
-			for (const scene of flow.scenes) {
-				if (scene.name === sceneName) {
-					return scene;
-				}
-			}
-		}
-	}
-	return undefined;
+/**
+ * Names of all scenes of the application model. A generated scene is only added if no scene of that name exists in
+ * any flow, so a modeled scene with the generated name keeps suppressing the generated one.
+ */
+function sceneNames(applicationModel: ApplicationModel): Set<string> {
+	return new Set(
+		applicationModel.content.modules.flatMap((module) =>
+			module.flows.flatMap((flow) => flow.scenes.map((scene) => scene.name))
+		)
+	);
+}
+
+function generatedSceneName(formKey: string): string {
+	return `_generated_${formKey}Scene`;
 }
 
 function buildScene(name: string, formKey: string, documentModel: string, formComponentName: string): Scene {
@@ -194,17 +213,4 @@ function buildScene(name: string, formKey: string, documentModel: string, formCo
 			]
 		}
 	};
-}
-
-type MutableFlow = {
-	-readonly [K in keyof Flow]: Flow[K];
-};
-
-function addSceneToAppModel(newScene: Scene, appModel: ApplicationModel, flowName: string): boolean {
-	const taskFlow: MutableFlow | undefined = findFlow(appModel, flowName);
-	if (taskFlow && taskFlow.scenes) {
-		taskFlow.scenes = [...taskFlow.scenes, newScene];
-		return true;
-	}
-	return false;
 }

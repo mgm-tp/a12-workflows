@@ -1,33 +1,7 @@
-/**
+/*
  * SPDX-License-Identifier: EUPL-1.2 OR LicenseRef-commercial
- *
- * Copyright (c) 2012-2026 mgm technology partners GmbH
- *
- * Dual License
- * ------------
- * This source file is part of the mgm A12 Platform and available under
- * a choice of two different licenses:
- *
- * 1. Open-Source License – EUPL v1.2
- *    You may redistribute and/or modify this file under the terms of the
- *    European Union Public License, version 1.2 - see https://eupl.eu/.
- *
- * 2. Commercial License
- *    Alternatively, you may obtain a commercial license from
- *    mgm technology partners GmbH, that permits use of this software
- *    under different terms (including support and maintenance services).
- *
- *    Please contact a12-license@mgm-tp.com for more information.
- *
- * You must select and comply with exactly one of the above license options.
- *
- * Warranty Disclaimer (applies to either option)
- * ----------------------------------------------
- * THIS SOFTWARE IS PROVIDED “AS IS” AND WITHOUT WARRANTY OF ANY KIND,
- * WHETHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
- * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
- * NON-INFRINGEMENT, EXCEPT WHERE SUCH DISCLAIMERS ARE HELD TO BE
- * LEGALLY INVALID. SEE THE RESPECTIVE LICENSE TEXT FOR DETAILS.
+ * Copyright (c) 2012-2027 mgm technology partners GmbH
+ * See LICENSE file for details. For commercial licensing: a12-license@mgm-tp.com
  */
 
 import { call, put, type SagaGenerator, select } from "typed-redux-saga";
@@ -48,67 +22,82 @@ import { CdmUtils } from "../../utils/internal/common/cdmUtils.js";
 import { WorkflowsConstants } from "../../utils/index.js";
 import { findPathToA12wfGroup } from "../../utils/internal/common/commonUtils.js";
 
-function* defaultBuildRequests(params: BuildRequestsParams) {
-	return yield* call(
-		maybeAsyncFnWrapper(OverviewEngineFactories.dataLoader.buildRequests.bind(OverviewEngineFactories.dataLoader)),
-		params
-	);
-}
-
-function defaultHandleResponses(params: HandleResponsesParams): SagaGenerator<DataOperation.ResultSet> {
-	return call(
-		maybeAsyncFnWrapper(OverviewEngineFactories.dataLoader.handleResponses.bind(OverviewEngineFactories.dataLoader)),
-		params
-	);
-}
-
-/** @internal */
-export const workflowsDataLoader: OverviewEngineDataLoader = {
-	*buildRequests(params: BuildRequestsParams): SagaGenerator<SupportedRequest[]> {
-		const { activityId, queries, documentModel } = params;
-
-		const canHandleActivity = yield* isTaskList(activityId);
-		if (!canHandleActivity) {
-			return yield* defaultBuildRequests(params);
-		}
-
-		const modifiedQueries: DataOperation.Query[] = [];
-
-		for (const query of queries) {
-			if (!DataOperation.ListDocuments.Query.isAssignableFrom(query)) {
-				modifiedQueries.push(query);
-				continue;
-			}
-
-			let pathToA12wfGroup: string | undefined;
-			const isCdm = CdmUtils.checkIfDocumentModelIsCDM(documentModel as DocumentModel);
-			if (isCdm) {
-				const rootDocumentModel = yield* CdmUtils.loadRootDocumentModelOfCDM(
-					documentModel as DocumentModel,
-					activityId
-				);
-				if (rootDocumentModel) {
-					pathToA12wfGroup = findPathToA12wfGroup(rootDocumentModel);
-				}
-			} else {
-				pathToA12wfGroup = findPathToA12wfGroup(documentModel as DocumentModel);
-			}
-
-			if (!pathToA12wfGroup) {
-				const msg = `Could not find path to A12WF group in document model ${documentModel.header.id}.`;
-				yield* put(ActivityActions.error({ operationType: "loading", activityId, error: msg }));
-				return [];
-			}
-
-			const modifiedQuery = injectTaskIdNotEmptyConstraint(pathToA12wfGroup, query);
-			modifiedQueries.push(modifiedQuery);
-		}
-		return yield* defaultBuildRequests({ ...params, queries: modifiedQueries });
-	},
-	*handleResponses(params: HandleResponsesParams): SagaGenerator<DataOperation.ResultSet> {
-		return yield* defaultHandleResponses(params);
+/**
+ * Creates the Workflows overview data loader on top of a base data loader.
+ *
+ * For task list activities (activity descriptor `view === WorkflowsConstants.TASK_LIST_VIEW`), `LIST_DOCUMENTS`
+ * queries are extended with a constraint that only matches documents representing a live task, and the Workflows
+ * fields required by the task list are projected. Afterwards, the (modified) requests are built by the base data
+ * loader. For all other activities, the base data loader is used unchanged.
+ *
+ * @param baseDataLoader the data loader to delegate to, defaults to the Overview Engine's default data loader
+ * @internal
+ */
+export function createWorkflowsDataLoader(
+	baseDataLoader: OverviewEngineDataLoader = OverviewEngineFactories.dataLoader
+): OverviewEngineDataLoader {
+	function* baseBuildRequests(params: BuildRequestsParams): SagaGenerator<SupportedRequest[]> {
+		return yield* call(maybeAsyncFnWrapper(baseDataLoader.buildRequests.bind(baseDataLoader)), params);
 	}
-};
+
+	function* baseHandleResponses(params: HandleResponsesParams): SagaGenerator<DataOperation.ResultSet> {
+		return yield* call(maybeAsyncFnWrapper(baseDataLoader.handleResponses.bind(baseDataLoader)), params);
+	}
+
+	return {
+		*buildRequests(params: BuildRequestsParams): SagaGenerator<SupportedRequest[]> {
+			const { activityId, queries, documentModel } = params;
+
+			const canHandleActivity = yield* isTaskList(activityId);
+			if (!canHandleActivity) {
+				return yield* baseBuildRequests(params);
+			}
+
+			const modifiedQueries: DataOperation.Query[] = [];
+
+			for (const query of queries) {
+				if (!DataOperation.ListDocuments.Query.isAssignableFrom(query)) {
+					modifiedQueries.push(query);
+					continue;
+				}
+
+				let pathToA12wfGroup: string | undefined;
+				const isCdm = CdmUtils.checkIfDocumentModelIsCDM(documentModel as DocumentModel);
+				if (isCdm) {
+					const rootDocumentModel = yield* CdmUtils.loadRootDocumentModelOfCDM(
+						documentModel as DocumentModel,
+						activityId
+					);
+					if (rootDocumentModel) {
+						pathToA12wfGroup = findPathToA12wfGroup(rootDocumentModel);
+					}
+				} else {
+					pathToA12wfGroup = findPathToA12wfGroup(documentModel as DocumentModel);
+				}
+
+				if (!pathToA12wfGroup) {
+					const msg = `Could not find path to A12WF group in document model ${documentModel.header.id}.`;
+					yield* put(ActivityActions.error({ operationType: "loading", activityId, error: msg }));
+					return [];
+				}
+
+				const modifiedQuery = injectTaskIdNotEmptyConstraint(pathToA12wfGroup, query);
+				modifiedQueries.push(modifiedQuery);
+			}
+			return yield* baseBuildRequests({ ...params, queries: modifiedQueries });
+		},
+		*handleResponses(params: HandleResponsesParams): SagaGenerator<DataOperation.ResultSet> {
+			return yield* baseHandleResponses(params);
+		}
+	};
+}
+
+/**
+ * The Workflows overview data loader based on the Overview Engine's default data loader.
+ *
+ * @internal
+ */
+export const workflowsDataLoader: OverviewEngineDataLoader = createWorkflowsDataLoader();
 
 function* isTaskList(activityId: string): SagaGenerator<boolean> {
 	const activityDescriptor = yield* select(

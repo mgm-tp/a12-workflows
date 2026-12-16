@@ -1,38 +1,11 @@
-/**
+/*
  * SPDX-License-Identifier: EUPL-1.2 OR LicenseRef-commercial
- *
- * Copyright (c) 2012-2026 mgm technology partners GmbH
- *
- * Dual License
- * ------------
- * This source file is part of the mgm A12 Platform and available under
- * a choice of two different licenses:
- *
- * 1. Open-Source License – EUPL v1.2
- *    You may redistribute and/or modify this file under the terms of the
- *    European Union Public License, version 1.2 - see https://eupl.eu/.
- *
- * 2. Commercial License
- *    Alternatively, you may obtain a commercial license from
- *    mgm technology partners GmbH, that permits use of this software
- *    under different terms (including support and maintenance services).
- *
- *    Please contact a12-license@mgm-tp.com for more information.
- *
- * You must select and comply with exactly one of the above license options.
- *
- * Warranty Disclaimer (applies to either option)
- * ----------------------------------------------
- * THIS SOFTWARE IS PROVIDED “AS IS” AND WITHOUT WARRANTY OF ANY KIND,
- * WHETHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
- * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
- * NON-INFRINGEMENT, EXCEPT WHERE SUCH DISCLAIMERS ARE HELD TO BE
- * LEGALLY INVALID. SEE THE RESPECTIVE LICENSE TEXT FOR DETAILS.
+ * Copyright (c) 2012-2027 mgm technology partners GmbH
+ * See LICENSE file for details. For commercial licensing: a12-license@mgm-tp.com
  */
 
 import {
 	setConfigured,
-	combineFeatures,
 	addPlatformSagas,
 	type RequireFeatures,
 	addAdditionalMiddlewares,
@@ -41,6 +14,7 @@ import {
 } from "@com.mgmtp.a12.client/client-core";
 
 import { type WorkflowsMiddlewareInclusions, type WorkflowsMiddlewareOptions } from "../../middlewares/index.js";
+import { createWorkflowsDataProviders } from "../../data/internal/workflowsDataProviders.js";
 
 import { WorkflowsFactories } from "./WorkflowsFactories.js";
 
@@ -56,17 +30,33 @@ declare module "@com.mgmtp.a12.client/client-core" {
 }
 
 /**
+ * Constrains an `A12ApplicationConfig` to include the `workflows` feature slot
+ * so that TypeScript can verify it has not already been configured.
+ *
  * @experimental
  */
 export type ApplicationWithWorkflowsConfig = RequireFeatures<A12ApplicationConfig, { workflows?: never }>;
 
 /**
+ * Adds the Workflows platform sagas to an A12 application configuration.
+ *
+ * Compose this helper together with {@link withWorkflowsDataHandlers} and
+ * {@link withWorkflowsMiddlewares} using `combineFeatures`, or use the
+ * convenience wrapper {@link withWorkflows} to apply all three at once.
+ *
  * @experimental
  */
 export const withWorkflowsPlatformSagas = <T extends ApplicationWithWorkflowsConfig>(cfg: T) =>
 	addPlatformSagas(...WorkflowsFactories.createApplicationSagas())(cfg);
 
 /**
+ * Adds the Workflows Redux middlewares to an A12 application configuration.
+ *
+ * Middleware options and inclusions are read from `cfg.workflows` if present;
+ * otherwise the built-in defaults are used. Compose this helper together with
+ * {@link withWorkflowsDataHandlers} and {@link withWorkflowsPlatformSagas}, or
+ * use the convenience wrapper {@link withWorkflows} to apply all three at once.
+ *
  * @experimental
  */
 export const withWorkflowsMiddlewares = <T extends ApplicationWithWorkflowsConfig>(cfg: T) =>
@@ -78,11 +68,49 @@ export const withWorkflowsMiddlewares = <T extends ApplicationWithWorkflowsConfi
 	)(cfg);
 
 /**
+ * Registers the Overview Engine data providers that load Workflows task lists.
+ *
+ * The providers only handle activities whose descriptor `view` is `WorkflowsConstants.TASK_LIST_VIEW`. Their data
+ * loader restricts task list queries to documents representing a live task and delegates to the application's
+ * overview data loader (`overviewEngine.dataLoader` of the initial configuration, if set, otherwise the Overview
+ * Engine's default data loader). All other overviews are left to the data providers registered by
+ * `withOverviewEngine`, so a custom overview data loader keeps working for them.
+ *
+ * The providers are prepended to the configured data handlers, so they take precedence regardless of whether this
+ * feature is applied before or after `withOverviewEngine`.
+ *
  * @experimental
+ */
+export const withWorkflowsDataHandlers = <T extends ApplicationWithWorkflowsConfig>(cfg: T): T => {
+	const workflowsDataProviders = createWorkflowsDataProviders(
+		cfg.overviewEngine?.dataLoader,
+		cfg.overviewEngine?.moduleConfig
+	);
+	return {
+		...cfg,
+		config: {
+			...cfg.config,
+			dataHandlers: [...workflowsDataProviders, ...(cfg.config.dataHandlers ?? [])]
+		}
+	};
+};
+
+/**
+ * Integrates Workflows: registers the Workflows data handlers ({@link withWorkflowsDataHandlers}), platform sagas
+ * ({@link withWorkflowsPlatformSagas}) and middlewares ({@link withWorkflowsMiddlewares}).
+ *
+ * @experimental
+ *
+ * @example
+ * ```typescript
+ * import { withWorkflows } from "@com.mgmtp.a12.workflows/workflows-core";
+ *
+ * const appConfig = withWorkflows(baseConfig);
+ * ```
  */
 export const withWorkflows = <T extends ApplicationWithWorkflowsConfig>(
 	cfg: T
 ): ApplicationWithConfiguredFeature<T, "workflows"> =>
 	setConfigured<T, "workflows">("workflows")(
-		combineFeatures(withWorkflowsPlatformSagas, withWorkflowsMiddlewares)(cfg)
+		withWorkflowsMiddlewares(withWorkflowsPlatformSagas(withWorkflowsDataHandlers(cfg)))
 	);

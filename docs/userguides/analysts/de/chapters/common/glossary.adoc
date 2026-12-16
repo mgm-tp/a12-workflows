@@ -1,0 +1,48 @@
+////
+SPDX-License-Identifier: EUPL-1.2 OR LicenseRef-commercial
+Copyright (c) 2012-2027 mgm technology partners GmbH
+See LICENSE file for details. For commercial licensing: a12-license@mgm-tp.com
+////
+
+= Glossar
+
+[%header, cols="1,3a"]
+|===
+|Begriff|Beschreibung
+|Decision table (aus DMN)|Weitere Informationen finden Sie unter link:https://docs.cibseven.org/manual/latest/reference/dmn/decision-table/[CIB 7 Docs: DMN Table].
+
+|Delegate|Delegates sind Code-Bausteine, die aus Service Tasks heraus aufgerufen werden können. Sie werden an einem bestimmten Punkt im Prozess ausgeführt und erhalten Prozessvariablen als Eingabe.
+
+|Delegate Expression|Delegate Expressions dienen dazu, den konkreten Delegate zu identifizieren, der aufgerufen werden soll (ein Ausdruck für den Delegate-Namen).
+
+|Document Reference (docRef)|Eindeutiger Bezeichner für ein Document, z. B. `Contract/143be3e9-32bc-4d57-a155-ba1f89eba93a`.
+
+|Element Template|Element Templates ermöglichen es, den Camunda Modeler um domänenspezifische Diagrammelemente zu erweitern, beispielsweise Service Tasks und User Tasks.
+
+Durch das Anwenden eines Element Templates wird das Diagrammelement mit vordefinierten Werten für BPMN-Eigenschaften, Input/Output-Mappings und Erweiterungseigenschaften konfiguriert.
+
+|Event|Events in BPMN repräsentieren Ereignisse, die eintreten.
+Ein Prozess kann auf Events reagieren (Catching Event) und Events aussenden (Throwing Event).
+
+Ein Catching Message Event beispielsweise lässt den Token weiterlaufen, sobald eine Message empfangen wird.
+
+|Gateway|Weitere Informationen finden Sie unter link:https://docs.cibseven.org/manual/{cibsevenVersion}/reference/bpmn20/gateways/[CIB 7 Docs: Gateways].
+
+|Payload|Alle Nicht-Metadaten-Fields in einem Document Model.
+
+|Task|Tasks sind die grundlegenden Elemente von BPMN-Prozessen.
+Es handelt sich um atomare Arbeitseinheiten, die zu einem sinnvollen Ergebnis zusammengesetzt werden.
+
+|Task-Document|Ein Document, bei dem die Metadaten auf Task-Ebene befüllt sind (`/A12WF/Task` und `/A12WF/TaskDefinition`).
+
+|Process|Ein Prozess definiert Schritte, die in einer bestimmten Reihenfolge oder einem bestimmten Ablauf ausgeführt werden sollen.
+
+Die Schritte eines Prozesses bestehen aus Tasks, Gateways, Events und Subprocesses.
+
+|Process-Document|Ein Document, bei dem die Metadaten auf Prozessebene befüllt sind (`/A12WF/Process` und `/A12WF/ProcessDefinition`).
+
+|Subprocess|Subprocesses sind Elementcontainer, mit denen gemeinsame Funktionalität definiert werden kann.
+So lässt sich ein „Prozess innerhalb eines Prozesses“ erstellen, der mehrfach aufgerufen werden kann.
+
+|Workflows-Metadaten (oder Metadaten)|Alle Fields, die in unserem Modell `WorkflowsMetadata_DM.json` enthalten sind.
+|===

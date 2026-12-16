@@ -1,40 +1,26 @@
 /*
  * SPDX-License-Identifier: EUPL-1.2 OR LicenseRef-commercial
- *
- * Copyright (c) 2012-2026 mgm technology partners GmbH
- *
- * Dual License
- * ------------
- * This source file is part of the mgm A12 Platform and available under
- * a choice of two different licenses:
- *
- * 1. Open-Source License – EUPL v1.2
- *    You may redistribute and/or modify this file under the terms of the
- *    European Union Public License, version 1.2 - see https://eupl.eu/.
- *
- * 2. Commercial License
- *    Alternatively, you may obtain a commercial license from
- *    mgm technology partners GmbH, that permits use of this software
- *    under different terms (including support and maintenance services).
- *
- *    Please contact a12-license@mgm-tp.com for more information.
- *
- * You must select and comply with exactly one of the above license options.
- *
- * Warranty Disclaimer (applies to either option)
- * ----------------------------------------------
- * THIS SOFTWARE IS PROVIDED "AS IS" AND WITHOUT WARRANTY OF ANY KIND,
- * WHETHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
- * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
- * NON-INFRINGEMENT, EXCEPT WHERE SUCH DISCLAIMERS ARE HELD TO BE
- * LEGALLY INVALID. SEE THE RESPECTIVE LICENSE TEXT FOR DETAILS.
+ * Copyright (c) 2012-2027 mgm technology partners GmbH
+ * See LICENSE file for details. For commercial licensing: a12-license@mgm-tp.com
  */
 
 package com.mgmtp.a12.model.workflows.migration.step
 
+/**
+ * A single model migration step that transforms a document from one version to the next.
+ *
+ * Implement this interface to add a custom migration step. The step is identified by its
+ * [sourceModelVersion] and [targetModelVersion] pair; the migration engine uses these to select
+ * and order steps when building the migration chain.
+ *
+ * @see BaseMigrationStep for a convenient base implementation
+ * @see MigrationStepFactory for how to register and create steps
+ */
 interface MigrationStep : DocumentTransformer {
 
+    /** The model version that this step accepts as input. */
     val sourceModelVersion: String
 
+    /** The model version that this step produces as output. */
     val targetModelVersion: String
 }

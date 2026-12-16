@@ -1,10 +1,9 @@
-/**
- * (c) copyright 2012-2026 mgm technology partners GmbH.
- * This software, the underlying source code and other artifacts are protected by copyright.
- * All rights, in particular the right to use, reproduce, publish and edit are reserved.
- * A simple right of use (license) can be acquired for use, duplication, publication, editing etc..
- * Requests for this can be made at A12-license@mgm-tp.com or other official channels of the copyright holder.
+/*
+ * SPDX-License-Identifier: EUPL-1.2 OR LicenseRef-commercial
+ * Copyright (c) 2012-2027 mgm technology partners GmbH
+ * See LICENSE file for details. For commercial licensing: a12-license@mgm-tp.com
  */
+
 package com.mgmtp.a12.workflows.engine.internal.delegates.templates
 
 import com.mgmtp.a12.workflows.engine.internal.delegates.api.DelegateBeanNames
@@ -34,8 +33,8 @@ import kotlin.streams.asStream
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 abstract class DelegateTemplateTest(
-     val elementTemplateFileName: String,
-     val parametersClass: DelegateParameters
+    val elementTemplateFileName: String,
+    val parametersClass: DelegateParameters,
 ) {
 
     private val inputParameterMap = mutableMapOf<String, Boolean>()
@@ -67,7 +66,6 @@ abstract class DelegateTemplateTest(
 
         // filter for properties input parameter, asyncBefore/After and delegate class
         for (i in 0 until properties.length()) {
-
             val currentProperty = properties.getJSONObject(i)
             val binding = currentProperty.getJSONObject("binding")
             val bindingType = binding.getString("type")
@@ -138,21 +136,21 @@ abstract class DelegateTemplateTest(
     @MethodSource("getDelegateOutputs")
     fun `should find all enum outputs in template with correct source`(outputVariableName: String) {
         // delegate might not have output
-        if(outputVariableName == "") {
+        if (outputVariableName == "") {
             return
         }
 
         // we expect output sources to have the format ${variable}
         outputParameterSources.forEach {
             it.substring(0, 2) shouldBe "\${"
-            it.substring(it.length-1) shouldBe  "}"
+            it.substring(it.length - 1) shouldBe "}"
 
-            val outputVarInTemplate = it.substring(2, it.length-1)
+            val outputVarInTemplate = it.substring(2, it.length - 1)
             outputVarInTemplate shouldBe outputVariableName
         }
     }
 
-     fun getDelegateInputs(): Stream<Arguments> {
+    fun getDelegateInputs(): Stream<Arguments> {
         val inputMap = parametersClass.inputs
         val keys = inputMap.keys.toList()
         val values = inputMap.values.toList()
@@ -162,45 +160,51 @@ abstract class DelegateTemplateTest(
             .asStream()
     }
 
-     fun getDelegateOutputs(): Stream<String> =
-        if (parametersClass.outputs.isEmpty()) {
-            listOf("").stream()
-        } else {
-            parametersClass.outputs.stream()
-        }
+    fun getDelegateOutputs(): Stream<String> = if (parametersClass.outputs.isEmpty()) {
+        listOf("").stream()
+    } else {
+        parametersClass.outputs.stream()
+    }
 }
 
-private class CreateDocumentElementTemplateTest : DelegateTemplateTest(
-    "create-document-delegate-template.json",
-    CreateDocumentDelegateParameters()
-)
+private class CreateDocumentElementTemplateTest :
+    DelegateTemplateTest(
+        "create-document-delegate-template.json",
+        CreateDocumentDelegateParameters(),
+    )
 
-private class SendEmailElementTemplateTest : DelegateTemplateTest(
-    "send-email-delegate-template.json",
-    SendEmailDelegateParameters()
-)
+private class SendEmailElementTemplateTest :
+    DelegateTemplateTest(
+        "send-email-delegate-template.json",
+        SendEmailDelegateParameters(),
+    )
 
-private class DeleteRelationshipLinkElementTemplateTest : DelegateTemplateTest(
-    "delete-relationship-delegate-element-template.json",
-    DeleteRelationshipLinkDelegateParameters()
-)
+private class DeleteRelationshipLinkElementTemplateTest :
+    DelegateTemplateTest(
+        "delete-relationship-delegate-element-template.json",
+        DeleteRelationshipLinkDelegateParameters(),
+    )
 
-private class RelationshipLinkElementTemplateTest : DelegateTemplateTest(
-    "relationship-link-delegate-template.json",
-    RelationshipLinkDelegateParameters()
-)
+private class RelationshipLinkElementTemplateTest :
+    DelegateTemplateTest(
+        "relationship-link-delegate-template.json",
+        RelationshipLinkDelegateParameters(),
+    )
 
-private class RelinkDocumentElementTemplateTest : DelegateTemplateTest(
-    "relink-document-delegate-element-template.json",
-    RelinkDocumentDelegateParameters()
-)
+private class RelinkDocumentElementTemplateTest :
+    DelegateTemplateTest(
+        "relink-document-delegate-element-template.json",
+        RelinkDocumentDelegateParameters(),
+    )
 
-private class SetStatusElementTemplateTest : DelegateTemplateTest(
-    "set-status-delegate-template.json",
-    SetStatusDelegateParameters()
-)
+private class SetStatusElementTemplateTest :
+    DelegateTemplateTest(
+        "set-status-delegate-template.json",
+        SetStatusDelegateParameters(),
+    )
 
-private class SyncAvailableFieldsElementTemplateTest : DelegateTemplateTest(
-    "sync-available-fields-delegate-template.json",
-    SyncAvailableFieldsDelegateParameters()
-)
+private class SyncAvailableFieldsElementTemplateTest :
+    DelegateTemplateTest(
+        "sync-available-fields-delegate-template.json",
+        SyncAvailableFieldsDelegateParameters(),
+    )

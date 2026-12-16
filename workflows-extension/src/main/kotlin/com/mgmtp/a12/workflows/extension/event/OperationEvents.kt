@@ -1,33 +1,7 @@
 /*
  * SPDX-License-Identifier: EUPL-1.2 OR LicenseRef-commercial
- *
- * Copyright (c) 2012-2026 mgm technology partners GmbH
- *
- * Dual License
- * ------------
- * This source file is part of the mgm A12 Platform and available under
- * a choice of two different licenses:
- *
- * 1. Open-Source License – EUPL v1.2
- *    You may redistribute and/or modify this file under the terms of the
- *    European Union Public License, version 1.2 - see https://eupl.eu/.
- *
- * 2. Commercial License
- *    Alternatively, you may obtain a commercial license from
- *    mgm technology partners GmbH, that permits use of this software
- *    under different terms (including support and maintenance services).
- *
- *    Please contact a12-license@mgm-tp.com for more information.
- *
- * You must select and comply with exactly one of the above license options.
- *
- * Warranty Disclaimer (applies to either option)
- * ----------------------------------------------
- * THIS SOFTWARE IS PROVIDED "AS IS" AND WITHOUT WARRANTY OF ANY KIND,
- * WHETHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
- * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
- * NON-INFRINGEMENT, EXCEPT WHERE SUCH DISCLAIMERS ARE HELD TO BE
- * LEGALLY INVALID. SEE THE RESPECTIVE LICENSE TEXT FOR DETAILS.
+ * Copyright (c) 2012-2027 mgm technology partners GmbH
+ * See LICENSE file for details. For commercial licensing: a12-license@mgm-tp.com
  */
 
 package com.mgmtp.a12.workflows.extension.event
@@ -36,36 +10,91 @@ import com.mgmtp.a12.dataservices.document.DocumentReference
 import org.springframework.context.ApplicationEvent
 import tools.jackson.databind.JsonNode
 
+/**
+ * Spring [ApplicationEvent] published before a task is assigned to a user.
+ *
+ * Listeners can veto or pre-process the assignment by handling this event.
+ *
+ * @property docRef reference to the document associated with the task
+ * @property assignee the username that the task will be assigned to
+ */
 data class TaskBeforeAssignEvent(
     val docRef: DocumentReference,
     val assignee: String,
 ) : ApplicationEvent(docRef)
 
+/**
+ * Spring [ApplicationEvent] published after a task has been successfully assigned to a user.
+ *
+ * @property docRef reference to the document associated with the task
+ * @property assignee the username the task was assigned to
+ */
 data class TaskAfterAssignEvent(
     val docRef: DocumentReference,
     val assignee: String,
 ) : ApplicationEvent(docRef)
 
+/**
+ * Spring [ApplicationEvent] published before a task is completed.
+ *
+ * Listeners can perform pre-completion validation or side effects by handling this event.
+ *
+ * @property docRef reference to the document associated with the task
+ */
 data class TaskBeforeCompleteEvent(
     val docRef: DocumentReference,
 ) : ApplicationEvent(docRef)
 
+/**
+ * Spring [ApplicationEvent] published after a task has been successfully completed.
+ *
+ * @property docRef reference to the document associated with the task
+ */
 data class TaskAfterCompleteEvent(
     val docRef: DocumentReference,
 ) : ApplicationEvent(docRef)
 
+/**
+ * Spring [ApplicationEvent] published before a BPMN process is started.
+ *
+ * Listeners can validate the request and veto the start by throwing an exception. The process
+ * variables are converted before the event is published, so changes to [variables] do not reach
+ * the started process.
+ *
+ * @property processDefinition the key of the BPMN process definition to start
+ * @property businessKey the business key used to correlate the process instance
+ * @property variables optional JSON payload of initial process variables
+ */
 data class ProcessBeforeStartEvent(
     val processDefinition: String,
     val businessKey: String,
     val variables: JsonNode?,
 ) : ApplicationEvent(businessKey)
 
+/**
+ * Spring [ApplicationEvent] published after a BPMN process has been successfully started.
+ *
+ * @property processDefinition the key of the BPMN process definition that was started
+ * @property businessKey the business key used to correlate the process instance
+ * @property variables optional JSON payload of initial process variables
+ */
 data class ProcessAfterStartEvent(
     val processDefinition: String,
     val businessKey: String,
     val variables: JsonNode?,
 ) : ApplicationEvent(businessKey)
 
+/**
+ * Spring [ApplicationEvent] published before a message is sent to a running BPMN process.
+ *
+ * Listeners can validate the message and veto sending it by throwing an exception. The payload
+ * is converted before the event is published, so changes to [payload] do not reach the message.
+ *
+ * @property messageName the name of the BPMN message to send
+ * @property businessKey the business key of the target process instance
+ * @property processInstanceId optional additional correlation criterion next to [businessKey]
+ * @property payload optional JSON payload attached to the message
+ */
 data class ProcessBeforeMessageSendEvent(
     val messageName: String,
     val businessKey: String,
@@ -73,6 +102,14 @@ data class ProcessBeforeMessageSendEvent(
     val payload: JsonNode?,
 ) : ApplicationEvent(businessKey)
 
+/**
+ * Spring [ApplicationEvent] published after a message has been successfully sent to a BPMN process.
+ *
+ * @property messageName the name of the BPMN message that was sent
+ * @property businessKey the business key of the target process instance
+ * @property processInstanceId optional explicit process instance ID that was used
+ * @property payload optional JSON payload that was attached to the message
+ */
 data class ProcessAfterMessageSendEvent(
     val messageName: String,
     val businessKey: String,

@@ -88,10 +88,10 @@ springboot = { id = "org.springframework.boot", version.ref = "springBootVersion
 [versions]
 
 # Versions for A12 components
-a12DataServicesVersion = "39.1.1"
-a12KernelVersion = "31.3.1"
-a12UaaVersion = "10.1.1"
-a12UtilsConnectorVersion = "9.0.4"
+a12DataServicesVersion = "39.2.0"
+a12KernelVersion = "31.3.2"
+a12UaaVersion = "10.2.0"
+a12UtilsConnectorVersion = "9.0.5"
 
 # Versions for other libraries
 activationVersion = "1.1.1"
@@ -129,10 +129,10 @@ openrewriteBaseVersion = "7.37.0"
 postgresVersion = "42.7.5"
 slf4jVersion = "2.0.17"
 snakeyamlVersion = "2.4"
-springVersion = "7.0.9"
-springBootVersion = "4.1.1"
+springVersion = "7.0.10"
+springBootVersion = "4.1.2"
 springRestDocsVersion = "3.0.1"
-springSecurityVersion = "7.1.1"
+springSecurityVersion = "7.1.2"
 vertxVersion = "4.5.14"
 xmlBindVersion = "4.0.2"
 
@@ -152,6 +152,7 @@ xmlunitVersion = "2.10.0"
 a12-dataservices-client-autoconfig = { group = "com.mgmtp.a12.dataservices", name = "dataservices-client-spring-boot-autoconfigure", version.ref = "a12DataServicesVersion" }
 a12-dataservices-core = { group = "com.mgmtp.a12.dataservices", name = "dataservices-core", version.ref = "a12DataServicesVersion" }
 a12-dataservices-core-autoconfig = { group = "com.mgmtp.a12.dataservices", name = "dataservices-core-spring-boot-autoconfigure", version.ref = "a12DataServicesVersion" }
+a12-dataservices-parent = { group = "com.mgmtp.a12.dataservices", name = "dataservices-parent", version.ref = "a12DataServicesVersion" }
 a12-dataservices-domain = { group = "com.mgmtp.a12.dataservices", name = "dataservices-domain", version.ref = "a12DataServicesVersion" }
 a12-dataservices-server-app = { group = "com.mgmtp.a12.dataservices", name = "dataservices-server-app", version.ref = "a12DataServicesVersion" }
 a12-dataservices-server-autoconfig = { group = "com.mgmtp.a12.dataservices", name = "dataservices-server-spring-boot-autoconfigure", version.ref = "a12DataServicesVersion" }

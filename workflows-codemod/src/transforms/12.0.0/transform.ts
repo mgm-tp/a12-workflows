@@ -1,126 +1,114 @@
-/**
+/*
  * SPDX-License-Identifier: EUPL-1.2 OR LicenseRef-commercial
- *
- * Copyright (c) 2012-2026 mgm technology partners GmbH
- *
- * Dual License
- * ------------
- * This source file is part of the mgm A12 Platform and available under
- * a choice of two different licenses:
- *
- * 1. Open-Source License – EUPL v1.2
- *    You may redistribute and/or modify this file under the terms of the
- *    European Union Public License, version 1.2 - see https://eupl.eu/.
- *
- * 2. Commercial License
- *    Alternatively, you may obtain a commercial license from
- *    mgm technology partners GmbH, that permits use of this software
- *    under different terms (including support and maintenance services).
- *
- *    Please contact a12-license@mgm-tp.com for more information.
- *
- * You must select and comply with exactly one of the above license options.
- *
- * Warranty Disclaimer (applies to either option)
- * ----------------------------------------------
- * THIS SOFTWARE IS PROVIDED “AS IS” AND WITHOUT WARRANTY OF ANY KIND,
- * WHETHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
- * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
- * NON-INFRINGEMENT, EXCEPT WHERE SUCH DISCLAIMERS ARE HELD TO BE
- * LEGALLY INVALID. SEE THE RESPECTIVE LICENSE TEXT FOR DETAILS.
+ * Copyright (c) 2012-2027 mgm technology partners GmbH
+ * See LICENSE file for details. For commercial licensing: a12-license@mgm-tp.com
  */
 
-import type { API, Collection, FileInfo, JSCodeshift } from "jscodeshift";
+import { type CallExpression, type ImportDeclaration, Node, type SourceFile, SyntaxKind } from "ts-morph";
 
-export default function transformer(file: FileInfo, { jscodeshift: j }: API) {
-	const source = j(file.source);
+import type { Recipe } from "@com.mgmtp.a12.devtools/codemod";
 
-	const containsWorkflowsAndTaskOverviewImport =
-		source
-			.find(j.ImportDeclaration)
-			.filter((path) => {
-				const importSource = path.node.source.value as string;
-				return (
-					typeof importSource === "string" &&
-					importSource.includes("workflows-core") &&
-					importSource.includes("taskOverviewDataProvider")
-				);
-			})
-			.size() > 0;
+const factoriesModule = "@com.mgmtp.a12.workflows/workflows-core/lib/factories";
 
-	const containsOverviewEngineFactoriesCall =
-		source
-			.find(j.CallExpression, {
-				callee: {
-					type: "MemberExpression",
-					object: { name: "OverviewEngineFactories" },
-					property: { name: "createDataProviders" }
-				}
-			})
-			.size() > 0;
+export const replaceTaskOverviewDataProviderRecipe: Recipe = {
+	metadata: {
+		id: "replace-task-overview-data-provider",
+		description:
+			"Replaces the dropped TaskOverviewDataProvider with WorkflowsFactories.createDataLoader() as argument of OverviewEngineFactories.createDataProviders()",
+		supportedVersions: "^12.0.0"
+	},
 
-	if (!containsWorkflowsAndTaskOverviewImport || !containsOverviewEngineFactoriesCall) {
-		return file.source;
+	execute(project): void {
+		for (const sourceFile of project.getSourceFiles()) {
+			replaceTaskOverviewDataProvider(sourceFile);
+		}
+	}
+};
+
+/**
+ * Only touches files that import the task overview data provider from `workflows-core` and spread
+ * `OverviewEngineFactories.createDataProviders()` into an array literal — anywhere else the provider
+ * is not part of an Overview Engine setup this recipe knows how to rewrite. A file that only calls
+ * `createDataProviders()` some other way, e.g. into a variable, is left alone: its provider import
+ * no longer compiles, which points the project at the spot to migrate by hand.
+ *
+ * The provider is removed only from the array literals the call is spread into. Any other use, such
+ * as a variable holding `new TaskOverviewDataProvider()`, is left in place: it no longer compiles
+ * once the import is gone, which likewise marks it for manual migration.
+ */
+function replaceTaskOverviewDataProvider(sourceFile: SourceFile): void {
+	const providerImports = sourceFile.getImportDeclarations().filter(isTaskOverviewDataProviderImport);
+	const spreadCreateDataProvidersCalls = sourceFile
+		.getDescendantsOfKind(SyntaxKind.CallExpression)
+		.filter(isCreateDataProvidersCall)
+		.filter((call) => Node.isSpreadElement(call.getParent()));
+
+	if (providerImports.length === 0 || spreadCreateDataProvidersCalls.length === 0) {
+		return;
 	}
 
-	transformationForA12WF1601(j, source);
+	providerImports.forEach((declaration) => declaration.remove());
 
-	return source.toSource({ trailingComma: true, useTabs: true });
+	addWorkflowsFactoriesImport(sourceFile);
+
+	for (const call of spreadCreateDataProvidersCalls) {
+		const array = call.getParent()?.getParent();
+
+		if (Node.isArrayLiteralExpression(array)) {
+			array
+				.getElements()
+				.filter(isTaskOverviewDataProvider)
+				.reverse()
+				.forEach((element) => array.removeElement(element));
+		}
+
+		call.getArguments().forEach((argument) => call.removeArgument(argument));
+		call.addArgument("WorkflowsFactories.createDataLoader()");
+	}
 }
 
-function transformationForA12WF1601(j: JSCodeshift, source: Collection<any>) {
-	// Adjust imports
-	source
-		.find(j.ImportDeclaration, {
-			source: { value: "@com.mgmtp.a12.workflows/workflows-core/lib/data/taskOverviewDataProvider" }
-		})
-		.remove();
+function isTaskOverviewDataProviderImport(declaration: ImportDeclaration): boolean {
+	const moduleSpecifier = declaration.getModuleSpecifierValue();
 
-	const factoriesPath = "@com.mgmtp.a12.workflows/workflows-core/lib/factories";
-	const existingWFImport = source.find(j.ImportDeclaration, { source: { value: factoriesPath } });
+	return moduleSpecifier.includes("workflows-core") && moduleSpecifier.includes("taskOverviewDataProvider");
+}
 
-	if (existingWFImport.length === 0) {
-		source
-			.get()
-			.node.program.body.unshift(
-				j.importDeclaration([j.importSpecifier(j.identifier("WorkflowsFactories"))], j.literal(factoriesPath))
-			);
-	} else {
-		existingWFImport.forEach((path) => {
-			const specs = path.node.specifiers;
-			const alreadyImported =
-				specs && specs.some((spec) => spec.type === "ImportSpecifier" && spec.imported.name === "WorkflowsFactories");
-			if (!alreadyImported) {
-				specs?.push(j.importSpecifier(j.identifier("WorkflowsFactories")));
-			}
-		});
+function isCreateDataProvidersCall(call: CallExpression): boolean {
+	const callee = call.getExpression();
+
+	return (
+		Node.isPropertyAccessExpression(callee) &&
+		callee.getName() === "createDataProviders" &&
+		callee.getExpression().getText() === "OverviewEngineFactories"
+	);
+}
+
+/**
+ * `new TaskOverviewDataProvider()` or a `taskOverviewDataProvider` reference listed among the
+ * data providers.
+ */
+function isTaskOverviewDataProvider(element: Node): boolean {
+	if (Node.isNewExpression(element)) {
+		return element.getExpression().getText() === "TaskOverviewDataProvider";
 	}
 
-	// Remove TaskOverviewDataProvider()
-	source.find(j.NewExpression, { callee: { name: "TaskOverviewDataProvider" } }).forEach((path) => j(path).remove());
+	return Node.isIdentifier(element) && element.getText() === "taskOverviewDataProvider";
+}
 
-	// Remove taskOverviewDataProvider
-	source.find(j.ArrayExpression).forEach((path) => {
-		path.node.elements = path.node.elements.filter((element) => {
-			return !(element && element.type === "Identifier" && element.name === "taskOverviewDataProvider");
-		});
-	});
+function addWorkflowsFactoriesImport(sourceFile: SourceFile): void {
+	const factoriesImports = sourceFile
+		.getImportDeclarations()
+		.filter((declaration) => declaration.getModuleSpecifierValue() === factoriesModule);
 
-	// Insert WorkflowsFactories.createDataLoader() as argument into OverviewEngineFactories.createDataProviders()
-	source
-		.find(j.SpreadElement, {
-			argument: {
-				type: "CallExpression",
-				callee: { object: { name: "OverviewEngineFactories" }, property: { name: "createDataProviders" } }
-			}
-		})
-		.forEach((path) => {
-			const callExpression: any = path.node.argument;
-			callExpression.arguments = [
-				j.callExpression(
-					j.memberExpression(j.identifier("WorkflowsFactories"), j.identifier("createDataLoader"), false),
-					[]
-				)
-			];
-		});
+	if (factoriesImports.length === 0) {
+		sourceFile.insertImportDeclaration(0, { namedImports: ["WorkflowsFactories"], moduleSpecifier: factoriesModule });
+
+		return;
+	}
+
+	for (const declaration of factoriesImports) {
+		if (!declaration.getNamedImports().some((namedImport) => namedImport.getName() === "WorkflowsFactories")) {
+			declaration.addNamedImport("WorkflowsFactories");
+		}
+	}
 }

@@ -39,8 +39,8 @@ each artifact are of the form `com.mgmtp.a12.workflows:<artifact>:<version>`.
  A12 Dataservices instance via the dependency inclusion mechanism of your build tool.
 
 ##### Workflows Codemod Recipes
-- To apply the provided codemod recipes, follow the instructions in the [Hypermod documentation](https://www.hypermod.io/docs/local-development/running-codemods)
-and run the recipes as necessary from the `@com.mgmtp.a12.workflows/workflows-codemod` artifact.
+- To apply the provided codemod recipes, run the `@com.mgmtp.a12.workflows/workflows-codemod` artifact against your project's `tsconfig.json`,
+e.g. `npx @com.mgmtp.a12.workflows/workflows-codemod@<workflows-version> <version> <path-to-your-tsconfig>`; `--list` shows the available recipes.
 
 ##### Workflows OpenRewrite Recipes
 - To apply the provided OpenRewrite recipes, follow the instructions in the [OpenRewrite documentation](https://docs.openrewrite.org/running-recipes)
@@ -55,8 +55,8 @@ and run the recipes as necessary from the `com.mgmtp.a12.workflows:workflows-rew
 
 | Tool           | Version    | Note                                                       |
 |----------------|------------|------------------------------------------------------------|
-| Adoptium JDK   | `^25`      | For compiling and running you should use JAVA 21 or higher |
-| Gradle         | `^9`       | Gradle version might be latest available                   |
+| Adoptium JDK   | `^21`      | Build with JDK 21; the artifacts run on Java 21 or higher  |
+| Gradle         | `^9`       | The Gradle wrapper is not shipped, use an installed Gradle  |
 | Node           | `^22.10.0` |                                                            |
 | npm            | `^10.9.0`  |                                                            |
 
@@ -65,20 +65,20 @@ and run the recipes as necessary from the `com.mgmtp.a12.workflows:workflows-rew
 Build the project using Gradle:
 
 ```shell
-./gradlew assemble
+gradle assemble
 ```
 
 #### How to Test
 
 ```shell
-./gradlew check
+gradle check
 ```
 
 #### How to Run
 
 Start the Workflows process engine:
 ```shell
-./gradlew :workflows-engine:bootRun
+gradle :workflows-engine:bootRun
 ```
 
 To run the Workflows Dataservices extension, follow the instructions to include the extension in your A12 Dataservices instance and start your Dataservices instance.

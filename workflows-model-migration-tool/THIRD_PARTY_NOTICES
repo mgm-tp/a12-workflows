@@ -1,7 +1,6 @@
 THIRD_PARTY_NOTICES
 
 Component: A12 Workflows Model Migration Tool
-Generated: 2026-11-02 for mgm A12 Platform 2026.06
 
 The mgm A12 Platform is developed by mgm technology partners GmbH.
 
@@ -70,7 +69,7 @@ The following third-party components are included in this distribution:
 - org.jetbrains/annotations 13.0, licensed under Apache-2.0
 	Copyright 2000-2016 JetBrains s.r.o.
 	Source: https://github.com/JetBrains/java-annotations
-- org.jspecify/jspecify 1.0.0, licensed under Apache-2.0
+- org.jspecify/jspecify 1.0.1, licensed under Apache-2.0
 	Copyright 2022 The JSpecify Authors
 	Source: https://github.com/jspecify/jspecify
 - org.projectlombok/lombok 1.18.38, licensed under MIT
@@ -82,7 +81,7 @@ The following third-party components are included in this distribution:
 - org.slf4j/slf4j-simple 2.0.17, licensed under MIT
 	Copyright (c) 2004-2022 QOS.ch Sarl (Switzerland)
 	Source: https://github.com/qos-ch/slf4j
-- org.springframework/spring-core 7.0.9, licensed under Apache-2.0
+- org.springframework/spring-core 7.0.10, licensed under Apache-2.0
 	Copyright 2002-present the original author or authors
 	Source: https://github.com/spring-projects/spring-framework
 

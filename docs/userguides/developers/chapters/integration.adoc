@@ -1,21 +1,8 @@
 ////
 SPDX-License-Identifier: EUPL-1.2 OR LicenseRef-commercial
-Copyright (c) 2012-2026 mgm technology partners GmbH
-Dual License
-This source file is part of the mgm A12 Platform and available under a choice of two different licenses:
-1. Open-Source License – EUPL v1.2
-You may redistribute and/or modify this file under the terms of the European Union Public License, version 1.2 - see https://eupl.eu/.
-2. Commercial License
-Alternatively, you may obtain a commercial license from mgm technology partners GmbH, that permits use of this software under different terms (including support and maintenance services).
-
-Please contact a12-license@mgm-tp.com for more information.
-
-You must select and comply with exactly one of the above license options.
-
-Warranty Disclaimer (applies to either option)
-THIS SOFTWARE IS PROVIDED “AS IS” AND WITHOUT WARRANTY OF ANY KIND, WHETHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT, EXCEPT WHERE SUCH DISCLAIMERS ARE HELD TO BE LEGALLY INVALID. SEE THE RESPECTIVE LICENSE TEXT FOR DETAILS.
+Copyright (c) 2012-2027 mgm technology partners GmbH
+See LICENSE file for details. For commercial licensing: a12-license@mgm-tp.com
 ////
-
 
 = Integration
 
@@ -57,7 +44,6 @@ Coordinates: `*com.mgmtp.a12.workflows:workflows-engine-distribution*`
 This Workflows Engine distribution artifact is the basis for your Workflows Engine module.
 
 See <<anchor-cib7, CIB 7>> for details.
-
 
 [[anchor-integration-frontend]]
 === Frontend
@@ -154,9 +140,12 @@ This requires the task form activity to carry an `initiatingActivityId` pointing
 The generated scene matches on `model` (equals the document model), `instance` (is set) and `formKey` (equals the task's form key) — the same three descriptor fields.
 This is why no task-form scenes need to be modeled by hand.
 
+[[anchor-cbr-data-provider-query-augmentation]]
 ====== Data provider query augmentation
-For descriptors with `view === "TaskList"`, `workflowsDataLoader` rewrites `LIST_DOCUMENTS` queries: it locates the `A12WF` group in the document model, adds a constraint that `.../A12WF/Task/ID` is not empty (so only documents representing a live task appear) and projects `.../A12WF/Task/ID` and `.../A12WF/TaskDefinition/FormKey`.
-Descriptors with any other `view` are passed through unchanged.
+The data providers registered by `withWorkflows` only handle activities with `view === "TaskList"`.
+For task lists, the Workflows data loader rewrites `LIST_DOCUMENTS` queries: it locates the `A12WF` group in the document model, adds a constraint that `.../A12WF/Task/ID` is not empty (so only documents representing a live task appear) and projects `.../A12WF/Task/ID` and `.../A12WF/TaskDefinition/FormKey`.
+It then builds the requests with your overview data loader (`overviewEngine.dataLoader`), or with the Overview Engine's default data loader if you did not configure one.
+Activities with any other `view` are left to the data providers of `withOverviewEngine`.
 
 NOTE: These descriptor modifications rely on the `A12WF` metadata group being present in the task document model.
 
@@ -171,6 +160,21 @@ The namespace `WorkflowsEvents` contains the following constants:
 * `WorkflowsEvents.ASSIGN_TASK`
 
 These constants store the event names used in form or overview models.
+
+[[anchor-cbr-helm-chart]]
+=== Helm Chart
+
+We publish a Helm chart for deploying the Workflows Engine on Kubernetes.
+
+==== Workflows Helm Chart
+
+Group ID: `*com.mgmtp.a12.workflows*`
+
+Chart ID: `*a12-camunda*`
+
+NOTE: The chart version equals the Workflows component version of the release.
+Since Helm A12 Stack chart version 7.2.0, the `a12-camunda` chart is maintained and published by Workflows and is no longer part of the Helm Components version in the Release Overview.
+For the general deployment setup, see the link:/docs/build_and_deployment/a12-stack/index.html[Helm A12 Stack].
 
 [[anchor-cbr-integration-step-by-step]]
 == Integration Step-by-Step Guide
@@ -286,10 +290,22 @@ The second parameter `middlewareOptions` allows you to exclude the following mid
 * We recommended you to entirely drop your custom task overview component and the respective registering with the view provider. For any other custom event handler we recommend you to move them to a dedicated middleware.
 
 ... for a setup using the Composable Client API
++
+NOTE: This integration is experimental. `withWorkflows`, `withWorkflowsPlatformSagas` and `withWorkflowsMiddlewares` follow the experimental Composable Client API of A12 Client.
 
-.... We provide `withWorkflows` to integrate both the sagas and middlewares in one go.
+.... We provide `withWorkflows` to integrate the sagas, middlewares and data providers in one go.
+You do not need to register any data handler yourself.
 
-.... Alternatively, you can also integrate the sagas and middlewares separately with `withWorkflowsPlatformSagas` and `withWorkflowsMiddlewares`.
+.... The position of `withWorkflows` within `combineFeatures` does not matter.
+Its data providers are placed before all other data handlers, so they take precedence over the ones of `withOverviewEngine` and over data providers you register yourself, but only handle task list activities (activity descriptor `view` is `"TaskList"`).
+All other overviews are handled by the data providers of `withOverviewEngine`.
+
+.... A custom overview data loader set in `overviewEngine.dataLoader` of your initial configuration is respected: other overviews use it directly, and task lists use it after the Workflows constraints have been added to the query (see <<anchor-cbr-data-provider-query-augmentation>>).
+Likewise, the Overview Engine module configuration set in `overviewEngine.moduleConfig` applies to task lists.
+Set both in the initial configuration passed to `combineFeatures`, as `withWorkflows` reads them from there.
+
+.... Alternatively, you can also integrate the data providers, sagas and middlewares separately with `withWorkflowsDataHandlers`, `withWorkflowsPlatformSagas` and `withWorkflowsMiddlewares`.
+To load task lists with your own data provider, use only `withWorkflowsPlatformSagas` and `withWorkflowsMiddlewares`.
 
 . In your document models...
 

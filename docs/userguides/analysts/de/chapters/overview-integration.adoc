@@ -1,0 +1,695 @@
+////
+SPDX-License-Identifier: EUPL-1.2 OR LicenseRef-commercial
+Copyright (c) 2012-2027 mgm technology partners GmbH
+See LICENSE file for details. For commercial licensing: a12-license@mgm-tp.com
+////
+
+= Übersicht der Integrationsmöglichkeiten
+
+Die erfolgreiche Modellierung und Integration von Workspaces, die Workflows nutzen, erfordert im Vergleich zu einem Standard-CRUD-Anwendungsfall eine Reihe zusätzlicher Überlegungen:
+
+* Korrekte Konfiguration Ihrer Anwendung
+* Gültige(s) BPMN-Modell(e)
+* Document Models, die in einem Task verwendet werden, müssen Prozess-Metadaten speichern können
+** Field-Werte, die im Prozess verwendet werden, müssen korrekt annotiert sein
+* Form Model Actions müssen so konfiguriert sein, dass der Prozess-Token entsprechend bewegt wird
+* Overview Model Actions müssen so konfiguriert sein, dass sowohl ein Prozess gestartet als auch neue Documents erstellt werden
+
+== Konfiguration Ihrer Anwendung
+
+[[preview-app-setup]]
+=== Preview App
+
+Um die Preview App zur Modellierung eines Workflows zu verwenden, muss ein _Workspace_ eingerichtet werden.
+Sie können den `with-workflows`-Workspace als Beispiel heranziehen.
+
+Ein Workspace für Workflows muss Folgendes in der `settings.json` enthalten:
+
+* `"enableWorkflows": true`
+* E-Mail-Server-Konfiguration, falls Sie den <<anchor-provided-delegates,`sendEmailDelegate`>> verwenden möchten
+
+Eine `settings.json` kann wie folgt aussehen:
+
+[source,json]
+----
+{
+	"version": "1.0.0",
+	"general": {
+		"relationshipEngineMode": "legacy",
+		"showMetaDataInUIModels": true,
+		"locales": [
+			{
+				"code": "de"
+			},
+			{
+				"code": "en"
+			}
+		]
+	},
+	"previewApp": {
+		"enableWorkflows": true,
+		"environmentVariables": {
+			"previewAppWorkflows": [
+				{ "key": "MGMTP_A12_WORKFLOWS_ENGINE_DELEGATES_EMAIL_HOST", "value": "add-email.host" },
+				{ "key": "MGMTP_A12_WORKFLOWS_ENGINE_DELEGATES_EMAIL_USER", "value": "add-user" },
+				{ "key": "MGMTP_A12_WORKFLOWS_ENGINE_DELEGATES_EMAIL_PASSWORD", "value": "add-password" },
+				{ "key": "MGMTP_A12_WORKFLOWS_ENGINE_DELEGATES_EMAIL_FROM", "value": "add-sender-email-address" },
+				{ "key": "MGMTP_A12_WORKFLOWS_ENGINE_DELEGATES_EMAIL_PORT", "value": "123" },
+				{ "key": "MGMTP_A12_WORKFLOWS_ENGINE_DELEGATES_EMAIL_STARTTLS_ENABLED", "value": "false" },
+				{ "key": "MGMTP_A12_WORKFLOWS_ENGINE_DELEGATES_EMAIL_LOGIN_ENABLED", "value": "false" },
+				{ "key": "MGMTP_A12_WORKFLOWS_ENGINE_DELEGATES_EMAIL_KEEP_ALIVE_TIMEOUT", "value": "300" }
+			]
+		}
+	}
+}
+----
+
+[[project-template-setup]]
+=== Project Template
+Stellen Sie sicher, dass Sie die
+link:/docs/PROJECT_TEMPLATE/project-template-documentation/index.html#_workflows_2[Workflows-Variante]
+des Project Template verwenden.
+
+[[BPMN-introduction]]
+== Integration von BPMN-Modellen
+
+Die offizielle Camunda-Website bietet eine Übersicht der https://camunda.com/de/bpmn/bpmn-2-0-symbol-reference/[unterstützten BPMN-Elemente].
+
+[NOTE]
+====
+Die Dokumentation von Camunda 7 und CIB 7 ist derzeit ähnlich. Camundas Dokumentation bietet zu einigen Modellierungsaspekten mehr Informationen. Außerdem verwenden wir weiterhin den Camunda Modeler.
+Der Begriff Camunda in dieser Dokumentation bezieht sich auf den Camunda Modeler. CIB 7 ist die tatsächliche Prozess-Engine, die die modellierten BPMN-Modelle verarbeitet.
+====
+
+Grundsätzlich unterstützt A12WF alle BPMN-Elemente, die Camunda unterstützt.
+Dem Camunda Modeler wurden <<anchor-provided-element-templates,_Element Templates_>> hinzugefügt, die Sie mit dem A12-Installer von
+link:https://geta12.com/#/releases/installer[geta12.com] herunterladen können.
+Diese Templates minimieren das Risiko von Modellierungsfehlern bei der Integration von BPMN-Modellen in Ihre Anwendung.
+
+Falls Sie bei Ihrer Modellierung auf ein Problem stoßen, lesen Sie die Fehlerbehebung mit dem <<anchor-bpmn-troubleshooting, CIB 7 Cockpit>>.
+
+[[Modeling-limitations]]
+=== Aktuelle BPMN-Einschränkungen
+
+==== Parallele Tasks
+
+[WARNING]
+====
+Parallele _Tasks_ können nicht auf dasselbe Document verweisen.
+
+Anders ausgedrückt: Ein Document kann jeweils nur von einem _User Task_ gleichzeitig referenziert werden.
+====
+
+==== Signal Events
+
+WARNING: Signal Events können nicht über Benutzerinteraktionen ausgelöst werden.
+
+[[anchor-cbe]]
+==== Conditional Boundary Events
+
+A12 Workflows unterstützt generell die Verwendung von _Conditional (Boundary) Events_ (siehe auch link:https://docs.cibseven.org/manual/{cibsevenVersion}/reference/bpmn20/events/conditional-events/[CIB 7 Manual: Conditional Events]).
+
+_Conditional (Boundary) Events_ können auf Prozessvariablen aus Document Fields lauschen, die mit *availableInProcessAs* annotiert sind (siehe <<anchor-cbr-synchronize-values>>). Beachten Sie jedoch die folgenden Fallstricke.
+
+===== Fallstricke
+
+. Wenn ein _User Task_ über ein beliebiges _Boundary Event_ beendet wird, beachten Sie bitte, dass die Benutzeroberfläche nicht automatisch neu geladen wird – anders als beim Abschließen eines Tasks über das `proceed`-Form-Event.
+
+. _Conditional Boundary Events_ sollten nur auf externe Datenänderungen reagieren. Änderungen, die ein Benutzer während der Bearbeitung des User Tasks vornimmt, sollten das _Conditional Boundary Event_ also nicht auslösen.
+** Der Grund: Das Abschließen eines Tasks über die Benutzeroberfläche verursacht ebenfalls eine Datenänderung. Falls diese Task-Fertigstellung das Boundary Event auslöst, versucht die Engine, den Task abzuschließen, der bereits durch das _Conditional Boundary Event_ gelöscht wurde. Dies führt zu sporadischen Fehlern (Race Conditions).
+
+NOTE: Camunda-Modeler-Versionen <5.12.0 haben einen Bug, der das Setzen von Event-Typen für Conditional Events verhindert. Falls Sie betroffen sind, aktualisieren Sie bitte auf eine neuere A12-Installer-Version.
+
+[[anchor-element-templates]]
+=== Camunda Element Templates
+
+Camunda bietet die Möglichkeit, _Element Templates_ zu erstellen, die maßgeschneiderte Ansichten auf BPMN-Elemente bereitstellen.
+
+Durch die Verknüpfung eines dieser _Element Templates_ wird das Properties-Panel für das jeweilige Element so angepasst, dass der Modeler eine passgenaue Ansicht der vorzunehmenden Einstellungen erhält.
+
+[NOTE]
+====
+Workflows stellt <<anchor-provided-element-templates,_Element Templates_>> zur Unterstützung der Modellintegration bereit.
+
+Diese Templates umfassen maßgeschneiderte Ansichten und eine einfache Validierung der Einstellungen.
+====
+
+Beispielsweise würde ein _Element Template_ für einen _Service Task_, der einen bestimmten Delegate aufruft, nur die für diesen Delegate relevanten Properties anzeigen:
+
+* Die Referenz auf den Delegate ist voreingestellt
+* Die Input-Parameternamen sind vordefiniert
+
+Der Modeler muss nur die Input-Werte angeben.
+In bestimmten Fällen wird der Input-Wert validiert.
+Wenn z. B. ein Ausdruck zur Referenzierung einer Prozessvariable eingegeben werden muss, wird die Eingabe validiert, um die korrekte Syntax sicherzustellen.
+
+_Element Templates_ verbessern die Integration von Modellen erheblich, indem sie Zeit sparen und Fehler durch manuelle Eingaben reduzieren.
+
+NOTE: Allgemeine Informationen zu Camunda _Element Templates_ finden Sie in link:https://docs.camunda.io/docs/components/modeler/desktop-modeler/element-templates/about-templates/[Camunda Docs: Element Templates].
+
+[[anchor-provided-element-templates]]
+==== Bereitgestellte Element Templates
+
+Der mit dem A12-Installer gelieferte Camunda Modeler enthält _Element Templates_ für:
+
+. alle unsere <<anchor-provided-delegates, Delegates>>,
+. die zwei unterstützten User Tasks,
+.. <<user-task-new-doc>>
+.. <<user-task-existing-doc>>
+. und <<message-event-template,Message Throw Events>>.
+
+NOTE: Die Camunda-Dokumentation enthält Informationen sowohl zu Camunda 7 als auch zu Camunda 8. Bitte beachten Sie die Unterschiede zwischen diesen Versionen, wenn Sie die Dokumentation heranziehen.
+
+==== Benutzerdefinierte Element Templates
+
+Informationen zur Erstellung benutzerdefinierter Element Templates finden Sie unter:
+
+* link:https://docs.camunda.io/docs/components/modeler/desktop-modeler/element-templates/configuring-templates/[Camunda Docs: Element Template Configuration]
+* link:https://docs.camunda.io/docs/components/modeler/desktop-modeler/element-templates/c7-defining-templates/[Camunda Docs: Element Template Definition]
+* link:https://docs.camunda.io/docs/components/modeler/desktop-modeler/element-templates/using-templates/[Camunda Docs: Applying Element Templates]
+
+[[anchor-user-tasks]]
+=== User Tasks
+
+Es gibt zwei Fälle, die derzeit mit den <<anchor-provided-element-templates,_Element Templates_>> unterstützt werden:
+
+* Ein _User Task_ erstellt ein neues Document.
+* Ein _User Task_ arbeitet mit einem bestehenden Document.
+
+[[anchor-service-tasks]]
+=== Service Tasks
+
+_Service Tasks_ führen Code ohne menschliches Eingreifen aus.
+
+Typischerweise lösen sie einen der <<anchor-provided-delegates, bereitgestellten Delegates>> aus.
+Diese Delegates sind vordefinierte Automatisierungen für _Service Tasks_.
+
+Die Einstellungen für die folgenden Delegates können über die bereitgestellten <<anchor-provided-element-templates,_Element Templates_>> vorgenommen werden.
+
+Weitere Details zur Verwendung von Delegates finden Sie in der
+link:https://docs.cibseven.org/manual/{cibsevenVersion}/user-guide/process-engine/delegation-code/[CIB 7 Dokumentation].
+
+[NOTE]
+====
+Projekte können benutzerdefinierte Delegates und _Element Templates_ implementieren.
+====
+
+[[anchor-provided-delegates]]
+.Bereitgestellte Delegates
+[cols="5,4,2,9",options="header",]
+|===
+|Template | Inputs | Outputs | Beschreibung
+
+|<<set-status-delegate-template>>
+|`documentReference, +
+pathToField, +
+[repetitions, ] +
+newValue`
+| -
+|Aktualisiert den Status (optional mit den angegebenen Repetitions) im angegebenen Document.
+
+|<<sync-available-fields-delegate-template>>
+|`documentReferences`
+| -
+|Ruft die aktuellen Werte der mit `availableInProcessAs` annotierten Fields der angegebenen Documents als Prozessvariablen ab.
+
+|<<send-email-delegate-template>>
+|`recipients, +
+[cc, ] +
+subject, +
+message`
+| -
+|Sendet eine E-Mail an einen oder mehrere Empfänger.
+
+|<<create-document-delegate-template>>
+|`documentModelName`
+|`newDocRef`
+|Erstellt ein neues leeres Document des angegebenen Document Models.
+
+|<<create-relationship-link-delegate-template>>
+| `relationshipModel, +
+sourceRole, +
+sourceDocRef, +
+targetRole, +
+targetDocRef`
+|`newLinkId`
+|Erstellt einen Link zwischen den beiden angegebenen Documents.
+
+|<<delete-relationship-link-delegate-template>>
+|`id, +
+relationshipModel, +
+sourceRole, +
+sourceDocRef, +
+targetRole, +
+targetDocRef`
+| -
+|Löscht den Link mit der angegebenen ID zwischen den beiden angegebenen Documents.
+
+|<<relink-document-delegate-template>>
+|`id, +
+relationshipModel, +
+sourceRole, +
+sourceDocRef, +
+targetRole, +
+targetDocRef`
+|`newLinkId`
+|Ersetzt den aktuellen Link durch einen neuen Link mit einer neuen ID.
+
+|===
+
+[NOTE]
+====
+Die in <<anchor-provided-delegates>> aufgeführten Inputs und Outputs werden bei Verwendung der bereitgestellten <<anchor-provided-element-templates,_Element Templates_>> korrekt angewendet.
+
+Die Delegates können auch ohne die Templates verwendet werden, indem die Input- und Output-Variablen manuell zum Service Task hinzugefügt werden.
+====
+
+[[anchor-bpmn-errors]]
+=== BPMN Errors
+
+In CIB 7 können Sie _Error Events_ verwenden, um auf Fehler zu reagieren, die in einem Prozess auftreten. Diese werden als BPMN Errors bezeichnet (siehe auch link:https://docs.cibseven.org/manual/{cibsevenVersion}/reference/bpmn20/events/error-events/[CIB 7 Docs zu BPMN Errors]).
+
+Wir stellen außerdem einige benutzerdefinierte BPMN Errors bereit, die in einigen unserer Delegates auftreten können.
+Sie können auf diese reagieren, indem Sie _Error Boundary Events_ auf dem jeweiligen _Service Task_ verwenden.
+Erstellen Sie für dieses _Boundary Event_ eine neue globale Error-Referenz, geben Sie ihr einen Namen und setzen Sie die Code-Eigenschaft auf den entsprechenden BPMN-Error-Code.
+
+.Beispiel für ein ErrorBoundaryEvent
+image::assets/images/error-boundary-event-example.png[Beispiel für ein ErrorBoundaryEvent]
+
+.Error-Codes für spezifische Delegates
+[width="100%",cols="25%,30%,45%",options="header",]
+|===
+|BPMN-Error-Code | Zugehörige Delegates | Beschreibung
+|SendEmailError|`sendEmailDelegate`|Dieser Fehler wird ausgelöst, wenn eine E-Mail nicht über den Delegate gesendet werden konnte, z. B. weil der Mailserver nicht erreichbar war.
+|RelationshipLinkageError|`createRelationshipLinkDelegate`, +
+`deleteRelationshipLinkDelegate`, +
+`relinkDocumentDelegate`|Dieser Fehler wird ausgelöst, wenn ein Relationship Link nicht erstellt, geändert oder gelöscht werden konnte, z. B. weil das angegebene Relationship Model nicht gefunden wurde.
+|LinkLimitReachedError|`createRelationshipLinkDelegate`|Dieser Fehler wird ausgelöst, wenn der neue Link die Obergrenze überschreiten würde. Siehe auch link:/docs/overall/relationships_for_bas/index.html#_relationship_model_editor[Relationship-Model-Dokumentation].
+|===
+
+[[asnychronous-continuations]]
+=== Asynchronous Continuations
+
+Bei den meisten BPMN-Elementen finden Sie im Properties-Panel die Option `Asynchronous continuations`.
+
+Diese stellen einen *„Sicherungspunkt“* im Prozess dar.
+Tritt ein Fehler auf, setzt CIB 7 auf den letzten „Sicherungspunkt“ zurück.
+
+NOTE: User Tasks sind standardmäßig Sicherungspunkte. Service Tasks hingegen nicht.
+
+.Properties-Panel mit Asynchronous Continuation Before
+image::assets/images/bpmn-asynchronous-before.png[Properties-Panel mit Asynchronous Continuation Before]
+
+Asynchronous Continuations:: Sicherungspunkte können auf `Before` oder `After` gesetzt werden:
++
+* `Asynchronous before`
+** Setzt einen „Sicherungspunkt“ vor dem Element.
+** Beispiel: Wenn ein _Gateway_ auf „asynchronous before“ gesetzt ist, kann CIB 7 nicht auf ein Element vor dem _Gateway_ zurückrollen, selbst wenn die Auswertung fehlschlägt.
+* `Asynchronous after`
+** Setzt einen „Sicherungspunkt“ nach dem Element.
+** Beispiel: Wenn ein _Service Task_ auf „asynchronous after“ gesetzt ist, kann CIB 7 nicht über diesen Punkt hinaus zurückfallen, und dieser Service Task wird nicht wiederholt.
+
+[NOTE]
+====
+Wenn für einen _User Task_ keine Asynchronous Continuation angegeben ist, kann CIB 7 in den Wartezustand dieses User Tasks zurückfallen, falls ein nachfolgender Schritt fehlschlägt.
+====
+
+[TIP]
+====
+Als Modeler sollten Sie `exclusive` immer aktiviert lassen.
+
+Asynchronous Continuations, die mit einem der bereitgestellten <<anchor-provided-element-templates,_Element Templates_>> modelliert werden, sind auf `exclusive` gesetzt.
+====
+
+[[anchor-occupied-process-variable-names]]
+=== Reservierte Prozessvariablennamen
+
+Die folgenden Prozessvariablennamen sind fest vergeben und sollten daher nicht als Output- oder Input-Variablenname in _User Tasks_ oder _Service Tasks_ verwendet werden:
+
+* `newDocRef`
+* `initiator`
+* `documentReference`
+* `newLinkId`
+* Namen der Delegate-Inputs (siehe <<anchor-provided-delegates,Bereitgestellte Delegates>>)
+
+== Document Models
+
+[[anchor-metadata-include]]
+=== Metadata-Include
+
+NOTE: Workflows-Metadaten werden derzeit getrennt von _Document Metadata_ verwaltet.
+
+Sie müssen link:assets/files/WorkflowsMetadata_DM.json[`WorkflowsMetadata_DM.json`] als Include in allen Document Models hinzufügen, die in einem Workflow verwendet werden. Das Include kann auf jeder Ebene stehen, muss aber genau `A12WF` heißen.
+
+Zur Laufzeit verbindet diese Metadatenstruktur ein Document mit einem _User Task_ einer laufenden Prozessinstanz.
+
+Die Metadaten werden jedes Mal aktualisiert, wenn ein _User Task_ erstellt, zugewiesen, abgeschlossen oder abgebrochen wird.
+
+Die Metadaten enthalten hauptsächlich die folgenden Informationen:
+
+* Den Namen des Prozessmodells,
+* die Prozessinstanz-ID,
+* den Business Key für diese Prozessinstanz,
+* den Initiator, der diese Prozessinstanz gestartet hat,
+* den Namen und die ID des aktuellen _User Tasks_,
+* den Assignee des aktuellen _User Tasks_,
+* den Namen des _Form Models_, das mit einem _User Task_ verknüpft ist.
+
+[CAUTION]
+====
+Die in Workflows-Metadaten verwendeten String-Daten werden validiert, um sicherzustellen, dass die verwendeten Zeichen in den link:/docs/sme/sme-dm-ba-docs/index.html#txt:reference:supported-characters[Supported Characters] enthalten sind, die im Document Model definiert wurden.
+
+Die Modellierung eines eingeschränkten Zeichensatzes für Supported Characters kann zu formalen Validierungsfehlern beim Hinzufügen oder Aktualisieren der Workflows-Metadaten führen. Dies verhindert das Speichern des Documents.
+====
+
+[[anchor-cbr-context-based-validation-rules]]
+=== Kontextbasierte Validation Rules
+
+Um eine erfolgreiche Validierung von noch unvollständigen Documents zu ermöglichen, die im Laufe eines Prozesses schrittweise aufgebaut werden, müssen Modeler *_kontextbasierte Validation Rules_* schreiben.
+Die Idee ist, dass in verschiedenen Phasen eines Prozesses unterschiedliche Validation Rules aktiv werden sollen.
+
+[CAUTION]
+====
+Standardmäßig wird Full Validation auf alle Documents angewendet – auch bei der Bearbeitung oder beim Abschließen eines Tasks.
+====
+
+[TIP]
+====
+Um den Modellierungsaufwand zu reduzieren, sollte der Status eine Enumeration sein. _link:/docs/sme/sme-dm-ba-docs/index.html#_enumeration_categories[Kategorien,role=internal]_ können verwendet werden, um mehrere Enumerationswerte zu einer Kategorie zusammenzufassen.
+
+So können Sie „Validierungsstufen“ definieren, wobei jede Kategorie eine solche Stufe darstellt.
+In jeder Stufe gelten unterschiedliche Validation Rules.
+====
+
+==== Beispiel
+
+Betrachten Sie ein einfaches Modell mit drei Fields:
+
+.Einfaches Modell
+[%header, cols="1,1,2a"]
+|===
+|Field|Datentyp|Datentyp-Einschränkungen
+|Name|String|-
+|DateOfBirth|Date|-
+|Status|Enumeration|
+Category = "RuleCategory"
+
+[%header, cols="1,1"]
+!===
+!Enumerationswert!RuleCategory
+!StartingStatus!Start
+!NameMustBeFilled!BothRules
+!DateOfBirthMustBeFilled!BothRules
+!===
+
+|===
+
+Das Field „Status“ kann die drei in der obigen Tabelle gezeigten Werte annehmen.
+
+Fügen wir nun die folgenden Validation Rules hinzu:
+
+.Im einfachen Modell modellierte Rules
+[%header, cols="1,1,2a"]
+|===
+|Rule|Error Field|Error Condition
+|NameIsFilled
+|Name
+|`[Status -> RuleCategory] == "BothRules" AND FieldNotFilled(Name)`
+|DateOfBirthIsFilled
+|DateOfBirth
+|`[Status] == "DateOfBirthMustBeFilled" AND FieldNotFilled(DateOfBirth)`
+|===
+
+Im in <<bpmn-status-based-validation>> gezeigten Prozess findet die folgende kontextbasierte Validierung statt:
+
+. Der Status wird auf „NameMustBeFilled“ gesetzt.
+. Der Benutzer füllt den Namen im User Task „Enter Name“ aus.
+.. Wenn der Name leer bleibt, feuert die Rule „NameIsFilled“, da die RuleCategory von „NameMustBeFilled“ == „BothRules“ ist.
+.. Wenn das Geburtsdatum leer bleibt, feuert keine Rule.
+. Der Status wird auf „DateOfBirthMustBeFilled“ gesetzt.
+.. Wenn der Name leer bleibt, feuert die Rule „NameIsFilled“, da die RuleCategory von „DateOfBirthMustBeFilled“ == „BothRules“ ist.
+.. Wenn das Geburtsdatum leer bleibt, feuert die Rule „DateOfBirthIsFilled“.
+
+[[bpmn-status-based-validation]]
+.Unterschiedliche Validation Rules, die durch Kontextänderungen ausgelöst werden
+image::assets/images/bpmn-status-based-validation.png[Unterschiedliche Validation Rules, die durch Kontextänderungen ausgelöst werden]
+
+[[anchor-cbr-synchronize-values]]
+=== Synchronisation von Field-Werten
+
+Field-Werte können von einem Document zu dem zugehörigen _User Task_ in CIB 7 synchronisiert werden.
+
+Dazu müssen Sie die gewünschten Fields mit `*availableInProcessAs*` annotieren und den gewünschten Prozessvariablennamen angeben.
+
+Bei aktivierter automatischer Synchronisation findet die Synchronisation immer dann statt, wenn sich der Document-Payload ändert. Sie wird _nicht_ ausgelöst, wenn nur A12-Workflows-Metadaten geändert werden. Die Synchronisation erfolgt also unter anderem, wenn…
+
+* ein _User Task_ gespeichert wird.
+* ein _User Task_ über das `proceed`-Event abgeschlossen wird.
+* ein _User Task_ einem Benutzer zugewiesen wird.
+* das Document extern geändert wird, z. B. per Code.
+
+NOTE: Derzeit können nur Fields zu CIB 7 synchronisiert werden. Bei wiederholten Fields wird der zuletzt gefundene Wert synchronisiert.
+
+[[anchor-form-model]]
+== Form Models
+
+Ein Workflows-Prozess kann ein bestimmtes Form Model für einen bestimmten User Task laden.
+Wenn ein heterogenes Subtype-Document verwendet wird, kann auch für jeden spezifischen Subtype ein Form Model modelliert werden.
+
+[[anchor-supported-event-form]]
+[%header, cols="1,1,3"]
+.Unterstützte Events in Form Models
+|===
+|Event|Action-Typ|Zweck
+|<<anchor-proceed-event,`proceed`>>|Button|Schließt den aktuellen User Task ab.
+|<<anchor-send-message-event,`sendMessage`>>|Button|Löst ein _Message Event_ in CIB 7 aus.
+|===
+
+[[anchor-overview-models]]
+== Overview Models
+
+Overviews stellen im Kontext von A12 Workflows *Task-Listen* dar.
+
+Eine Task-Liste kann Tasks eines oder mehrerer Prozessmodelle anzeigen.
+Es kann auch eine heterogene Overview für Task-Listen modelliert werden.
+
+Ein Eintrag in einer Task-Liste ist ein aktuell aktiver _User Task_ in einer aktuell laufenden _Prozessinstanz_.
+
+Das Overview Model *muss ein Document Model referenzieren, das unsere `WorkflowsMetadata_DM.json` enthält*.
+
+WARNING: Wir liefern keine Overview-Komponente standardmäßig mit, daher *hängt das Folgende von der Overview-Implementierung des Projekts ab*.
+Es *beschreibt jedoch die häufigste Situation*.
+
+[[anchor-supported-event-overview]]
+[%header, cols="1,1,3"]
+.Unterstützte Events in Overview Models
+|===
+|Event|Action-Typ|Zweck
+|<<start-process-overview,`startProcess_<PROCESS_ID>`>>|Button|Startet eine neue Instanz des Prozessmodells `<PROCESS_ID>`.
+
+(Muss mit der Process-ID im BPMN-Modell übereinstimmen)
+|<<start-process-overview-heterogen,`startProcess_<PROCESS_ID>_<SUBTYPE_NAME>`>>|Button|Startet eine neue Instanz des Prozessmodells `<PROCESS_ID>` mit dem Subtype-Namen `<SUBTYPE_NAME>`.
+|<<assign-task-user,`claim`>>|Row Action|Weist einen Task dem aktuellen Benutzer zu.
+
+`.../A12WF/Task/Assignee` wird auf den aktuellen Benutzernamen gesetzt.
+|===
+
+[WARNING]
+====
+Die folgenden Events werden in Task-Listen *nicht* unterstützt:
+
+* `add`
+* `delete`
+====
+
+[[anchor-cbr-app-model]]
+== Application Models
+
+[[anchor-activity-descriptors]]
+=== Activity Descriptors
+
+Die Activity Descriptors für Workflows können die folgenden Fields enthalten:
+
+[cols="1,1,3", options="header"]
+|===
+| Field | Erforderlich | Bedeutung
+
+| `view`
+| Ja
+| Muss `"TaskList"` sein
+
+| `model`
+| Ja
+| Name des Document Models der Task-Documents.
+
+| `instance`
+| Nein
+| Unterscheidet die beiden Descriptor-Varianten. Falls vorhanden, handelt es sich um einen Task-Form-Descriptor, andernfalls um einen Task-List-Descriptor.
+
+| `formKey`
+| Wird zur Laufzeit ergänzt
+| Wird nicht vom Modeler gesetzt. Wird von Middlewares in den Descriptor injiziert.
+|===
+
+=== Task-Overview
+
+Der Activity Descriptor für eine Task-Overview sieht wie folgt aus:
+
+[source,json]
+----
+{
+    "view": "TaskList",
+    "model": "<YOUR_DOCUMENT_MODEL_NAME>"
+}
+----
+
+=== Task-Form
+
+Entsprechend sieht der Activity Descriptor für eine Task-Form wie folgt aus:
+
+[source,json]
+----
+{
+    "view": "TaskList",
+    "model": "<YOUR_DOCUMENT_MODEL_NAME>",
+    "instance": "<YOUR_DOCUMENT_REFERENCE>"  // Referenz des anzuzeigenden Task-Documents
+}
+----
+
+
+[[anchor-overview-scene]]
+=== Overview Scene
+
+Um eine Activity zu modellieren, die eine _Task-Overview_ anzeigt, müssen Sie Folgendes beachten:
+
+. Sie müssen `"view": "TaskList"` (wie zuvor) zum Activity Descriptor im SME hinzufügen.
+. Sie müssen `"model": "<YOUR_PROCESS_DOCUMENT_MODEL_NAME>"` hinzufügen, z. B. `"model": "DomainOrder"`.
+** Bei der Arbeit mit CDMs muss das Root Document Model referenziert werden.
+. Sie müssen den enthaltenden _Flow_ genau `"TaskFlow"` nennen.
+
+image::assets/images/Appmodel-example.png[Beispiel Application Model]
+
+[start=4]
+. Stellen Sie in der `VIEW_ADD`-Directive sicher, dass der Name mit dem Namen der registrierten Overview-Komponente übereinstimmt.
+** In der Preview App lautet er `OverviewEngine`, sofern Sie keine benutzerdefinierte React-Komponente zur Registrierung benutzerdefinierter Event-Handler definiert haben.
+** Wenn Sie sich entscheiden, eine benutzerdefinierte Task-Overview-Komponente zu definieren, wie im link:/docs/workflows/dev-docs/index.html#anchor-cbr-integration-step-by-step[Integrations-Schritt-für-Schritt-Leitfaden] beschrieben, dann muss der Name in der `VIEW_ADD`-Directive mit dem View-Namen in Ihrem View Provider übereinstimmen.
+
+[[anchor-form-scenes]]
+=== Form Scenes
+
+Generell sollten Sie Scenes für Formulare _nicht_ modellieren, da wir diese Application-Model-Fragmente zur Laufzeit generieren.
+
+Die einzigen Ausnahmen sind, wenn Sie eine heterogene _Task-Overview_ oder eine für ein CDM modellieren möchten, da diese Scenes nicht generiert werden.
+
+==== Heterogene Task-Overviews
+
+Heterogene _Task-Overviews_ zeigen Tasks verschiedener Prozessmodelle, die auf Subtype-Document-Models desselben Supertype-Document-Models verweisen.
+
+Weitere Informationen zur Heterogenitätsmodellierung in A12 finden Sie unter link:/docs/overall/heterogeneity/index.html[Modellierung heterogener Daten]
+& link:/docs/overall/modeling_tutorial_heterogeneity/index.html[Tutorial zur Heterogenitätsmodellierung].
+
+In diesem Fall müssen Sie die Scenes für Ihre Subtype-Document-Models zum `TaskFlow` in Ihrem Appmodel hinzufügen.
+Die Match Conditions für diese Scenes müssen wie folgt gesetzt werden:
+
+[width="100%",cols="30%,20%,50%",options="header",]
+|===
+|Match Condition Key | Eigenschaft | Wert
+|instance | is set | true
+|model | must equal | <YOUR_SUPERTYPE_DOCUMENT_MODEL_NAME>
+|formKey | must equal | <YOUR_FORM_MODEL_NAME_BEING_THE_USER_TASK_FORM_KEY>
+|===
+
+image::assets/images/heterogeneous_scene_match_conditions_example.png[Beispiel für Match Conditions einer heterogenen Form Scene]
+
+Zu dieser Scene müssen Sie einen Scene Change für _On Enter_ mit den folgenden Eigenschaften hinzufügen:
+
+[width="100%",cols="40%,60%",options="header",]
+|===
+|Eigenschaft | Wert
+|Type | VIEW_ADD
+|Name | FormEngine
+|Constraints Type | MasterDetail
+|Model Type | Form
+|Model Name | <YOUR_FORM_MODEL_NAME>
+|===
+
+image::assets/images/heterogeneous_scene_view_add_example.png[Beispiel für einen Scene Change einer Form Scene]
+
+[[anchor-cdm-task-overviews]]
+==== CDM-Task-Overviews
+
+Die Form Scenes zur Anzeige eines CDM-basierten Formulars in _Task-Overviews_ können mit den folgenden Match Conditions modelliert werden:
+
+[width="100%",cols="30%,20%,50%",options="header",]
+|===
+|Match Condition Key | Eigenschaft | Wert
+|instance | is set | true
+|model | must equal | <YOUR_ROOT_DOCUMENT_MODEL_NAME>
+|view | must equal | TaskList
+|===
+
+image::assets/images/cdm_scene_match_conditions_example.png[Beispiel für Match Conditions einer CDM-basierten Form Scene]
+
+Zu dieser Scene müssen Sie einen Scene Change für _On Enter_ mit den folgenden Eigenschaften hinzufügen:
+
+[width="100%",cols="40%,60%",options="header",]
+|===
+|Eigenschaft | Wert
+|Type | VIEW_ADD
+|Name | FormEngine
+|Model Type | Form
+|Model Name | <YOUR_CDM_BASED_FORM_MODEL_NAME>
+|===
+
+image::assets/images/cdm_scene_view_add_example.png[Beispiel für einen Scene Change einer Form Scene]
+
+Die Form Scenes für Child Activities müssen Sie auf ähnliche Weise modellieren.
+Weitere Informationen finden Sie unter link:/docs/OVERALL/relationships_for_bas/index.html#_setup_of_master_detail_module_with_heterogeneous_child_activity[CDM Child Activity Form Scenes,role=internal].
+
+=== Beispiel
+
+Siehe link:assets/files/vacation-appmodel.json[vacation-appmodel.json] als Beispiel.
+
+[[anchor-RBAC-modeling]]
+== RBAC-Modellierung
+
+NOTE: RBAC = Role-Based Access Control.
+
+Obwohl Modeler _bestimmte_ CRUD-Anwendungsfälle mit RBAC umsetzen können, ist dieser modellbasierte Autorisierungsmechanismus für Workflow-bezogene Anwendungsfälle nicht geeignet.
+
+=== Einschränkungen der RBAC-Modellierung
+
+* RBAC ermöglicht nur Zugriffsregeln auf Modellebene
+* Es können keine geeigneten Task-Listen angezeigt werden
+** Beispiel: Wenn ein Benutzer nur seinen eigenen Vertrag sehen soll, kann er alle Verträge sehen
+
+[NOTE]
+====
+Für Workflows relevante Anwendungsfälle (z. B. „Ich sehe in der Task-Liste nur meine eigenen Urlaubsanträge“) können mit ABAC (Attribute-Based Access Control) umgesetzt werden.
+ABAC ist derzeit nicht modellbasiert.
+====
+
+[[anchor-cdm-integration]]
+== CDM-Integration
+
+Workflows unterstützt das Öffnen von CDM-basierten Formularen aus einer _Task-Overview_.
+
+Nehmen wir an, wir haben die folgenden Modelle zur Verfügung:
+
+* Document Model `Team_DM` als Root Document Model des CDM
+* Document Model `Employee_DM`
+* Relationship Model `TeamEmployee_RM`, das die Beziehung zwischen `Team_DM` und `Employee_DM` definiert
+** Ein Team kann bis zu 10 Mitarbeiter haben
+** Ein Mitarbeiter kann nur in einem Team sein
+* Composed Document Model `TeamEmployee_CDM`
+
+WARNING: Das Root Document Model muss unsere <<anchor-metadata-include,Workflows-Metadaten>> enthalten.
+
+Die folgenden Schritte beschreiben, wie Overview Model, Form Model und App Model eingerichtet werden:
+
+* Stellen Sie im link:/docs/OVERALL/relationships_for_bas/index.html#_simple_composed_data[CDM,role=internal] `TeamEmployee_CDM` sicher, dass das Root Document Model für das Annotation-Field `cdm.queryRoot` in den Modelleinstellungen des CDM korrekt definiert ist. In unserem Beispiel wäre das `cdm.queryRoot: Team_DM`.
+* Erstellen Sie ein link:/docs/OVERALL/relationships_for_bas/index.html#_cdms_and_regular_overviews_or_trees[Overview Model,role=internal], das das CDM referenziert. In unserem Beispiel wäre das `TeamPerson_CDM`.
+* Erstellen Sie ein link:/docs/OVERALL/relationships_for_bas/index.html#_modeling_a_form_model_for_a_cdm[Form Model, das das CDM referenziert,role=internal]. In unserem Beispiel kann das Form Model `TeamEmployee_CFM` heißen und würde `TeamPerson_CDM` referenzieren.
+* Erstellen Sie ein link:/docs/OVERALL/relationships_for_bas/index.html#appmodel_link[App Model für CDMs,role=internal].
+** Für Workflows müssen Sie die <<anchor-overview-scene,Overview Scene anpassen>>.
+** Sie müssen außerdem die <<anchor-cdm-task-overviews,Form Scenes für CDM-Task-Overviews>> modellieren.

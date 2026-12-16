@@ -5,6 +5,6 @@ plugins {
 }
 
 licenseHeaders {
-    headerFile.set(rootProject.file("asciidoc_copyright_header_community"))
+    headerFile.set(rootProject.file("license_header"))
     rule(".adoc", new CommentStyle("////", "", "////"))
 }

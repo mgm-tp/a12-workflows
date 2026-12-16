@@ -1,0 +1,119 @@
+////
+SPDX-License-Identifier: EUPL-1.2 OR LicenseRef-commercial
+Copyright (c) 2012-2027 mgm technology partners GmbH
+See LICENSE file for details. For commercial licensing: a12-license@mgm-tp.com
+////
+
+[WARNING]
+====
+Workflows unterstützt ausschließlich CIB 7. Die BPMN-Modelle werden jedoch weiterhin mit dem Camunda Modeler modelliert.
+====
+
+[WARNING]
+====
+Die ältere Camunda-basierte Webanwendung einschließlich des Cockpits muss derzeit noch verwendet werden. Die neue CIB 7-Webanwendung wird noch nicht unterstützt.
+====
+
+[TIP]
+====
+Verwenden Sie den Camunda Modeler, der im link:https://geta12.com/#/releases/installer[Installer] enthalten ist, um die Kompatibilität von BPMN- und DMN-Modellen sicherzustellen.
+====
+
+[[anchor-cbr-limitations]]
+== Aktuelle Einschränkungen
+
+* Für die Kommunikation zwischen CIB 7 und Data Services gibt es noch keine Garantien für Eventual Consistency.
+* Document Models, die für Workflows verwendet werden, *benötigen derzeit noch Metadaten als Include* und müssen exakt *A12WF* benannt sein:
+** Ein Document kann jeweils nur von einem einzelnen _User Task_ referenziert werden (da die Metadaten direkt im Document befüllt werden).
+** Daher können parallele _User Tasks_ _nicht_ dasselbe Document referenzieren.
+* CIB 7 muss im Produktivbetrieb geschützt werden, da keine Integration der UAA-Autorisierung vorhanden ist.
+
+[[anchor-bpmn-troubleshooting]]
+== CIB 7 Cockpit
+
+CIB 7 stellt eine Administrationsoberfläche bereit, die Folgendes anzeigt:
+
+* Bereitgestellte BPMN-Modelle
+* Bereitgestellte DMN-Modelle
+* Laufende Prozessinstanzen
+** Ausführungsstatus jeder Instanz
+** Incidents (Fehler) jeder Instanz
+** Werte der Prozessvariablen jeder Instanz
+* …und mehr
+
+[TIP]
+====
+Das CIB 7 Cockpit ist ein unverzichtbares Werkzeug zur Fehlerbehebung, da Incidents klar zeigen:
+
+* den Task, der den Incident ausgelöst hat
+* die aktuellen Werte der Prozessvariablen
+
+Anschließend kann die Modellierung dieses spezifischen Tasks überprüft und die Prozessvariablen mit den erwarteten Werten verglichen werden.
+====
+
+=== Verwendung des CIB 7 Cockpit
+
+WARNING: Wenn Sie CIB 7 über Gradle starten, funktioniert das CIB 7 Cockpit möglicherweise nicht korrekt.
+
+* Navigieren Sie bei laufendem CIB 7 zu http://localhost:8088/camunda/
+* Melden Sie sich mit Ihren Zugangsdaten an (Benutzer : Passwort):
+Preview App:: admin : a12
+Project Template:: Wenden Sie sich bitte an Ihr Entwicklungsteam.
+Es gibt keine Standard-Anmeldedaten.
+Anmeldedaten müssen von einem Entwickler hinzugefügt werden.
+
+WARNING: Stellen Sie sicher, dass die Admin-Rolle existiert.
+
+.Willkommensbildschirm des CIB 7 Cockpit
+image::assets/images/cockpit-welcome.png[Willkommensbildschirm des CIB 7 Cockpit]
+
+* Klicken Sie auf Cockpit (links), um Statistiken zum aktuellen Zustand der Engine anzuzeigen.
+
+.Übersichtsbildschirm des CIB 7 Cockpit
+image::assets/images/cockpit-overview.png[Übersichtsbildschirm des CIB 7 Cockpit]
+
+* Klicken Sie auf die laufenden Prozessinstanzen (links), um eine detaillierte Übersicht zu erhalten.
+
+.Übersicht der laufenden Prozessinstanzen
+image::assets/images/cockpit-running-process-instances.png[Übersicht der laufenden Prozessinstanzen]
+
+Hier hat nur eines der angezeigten Prozessmodelle laufende Instanzen – und auch einige Incidents.
+
+* Klicken Sie auf die Prozessdefinition, um weitere Details zu sehen.
+
+.Laufende Instanzen und Incidents für ein ausgewähltes Prozessmodell
+image::assets/images/cockpit-process-model-overview.png[Laufende Instanzen und Incidents für ein ausgewähltes Prozessmodell]
+
+Hier sehen Sie, wie die laufenden Instanzen verteilt sind.
+
+. In diesem Fall befinden sich alle 92 Instanzen beim ersten User Task, wobei 6 davon einen Incident (Fehler) aufweisen.
+. Falls Sie mehrere Versionen des Modells bereitgestellt haben, stellen Sie sicher, dass Sie oben links unter „Definition Version“ die gewünschte Version auswählen.
+. In diesem Fall laufen alle 92 Instanzen auf der aktuellen Version.
+. Durch Klick auf eine Prozessinstanz in der Liste unten erhalten Sie nützliche Details zur Fehlerbehebung:
+
+//-
+* Klicken Sie auf eine bestimmte Prozessinstanz, um weitere Details zu sehen.
+
+.Details zu einer laufenden Prozessinstanz
+image::assets/images/cockpit-process-instance-details.png[Details zu einer laufenden Prozessinstanz]
+
+Hier stehen Ihnen mehrere Möglichkeiten zur Fehlerbehebung zur Verfügung.
+
+. Prüfen Sie, ob die Prozessvariablen wie erwartet existieren und die erwarteten Werte haben.
+. Rufen Sie den Stacktrace für Incidents ab.
+. Ändern Sie die Werte von Prozessvariablen über die Benutzeroberfläche.
+. Löschen Sie Variablen (neue Variablen können Sie jedoch _nicht_ erstellen).
+
+[[further-resources]]
+== Weiterführende Ressourcen
+
+NOTE: Einige Ressourcen verweisen noch auf die Camunda-Dokumentation – entweder weil CIB 7 die entsprechende Dokumentation noch nicht bereitstellt oder weil sich die Ressourcen allgemein auf die Modellierung beziehen.
+
+* https://docs.camunda.io/docs/components/best-practices/modeling/creating-readable-process-models/[Camunda Best Practices,window=_blank] (siehe unter „Modeling“)
+* https://docs.cibseven.org/get-started/quick-start/[CIB 7 Quickstart,window=_blank]
+* https://camunda.com/bpmn/reference/[BPMN-Elementreferenz,window=_blank]
+* https://camunda.com/bpmn/examples/[BPMN-Beispiele (gut vs. weniger gut),window=_blank]
+* https://camunda.com/download/modeler/[Camunda Modeler,window=_blank]
+* https://docs.cibseven.org/manual/{cibsevenVersion}/webapps/cockpit/[CIB 7 Cockpit]
+* https://docs.camunda.io/docs/components/best-practices/development/understanding-transaction-handling-c7/#understanding-technical-acid-transactions-in-camunda-7[Camunda – Umgang mit Exceptions,window=_blank]
+* https://www.researchgate.net/publication/280547761_Refactoring_BPMN_Models_From_'Bad_Smells'_to_Best_Practices_and_Patterns/[Von ‚Bad Smells‘ zu Best Practices und Patterns,window=_blank]

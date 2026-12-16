@@ -1,29 +1,80 @@
 ////
 SPDX-License-Identifier: EUPL-1.2 OR LicenseRef-commercial
-Copyright (c) 2012-2026 mgm technology partners GmbH
-Dual License
-This source file is part of the mgm A12 Platform and available under a choice of two different licenses:
-1. Open-Source License – EUPL v1.2
-You may redistribute and/or modify this file under the terms of the European Union Public License, version 1.2 - see https://eupl.eu/.
-2. Commercial License
-Alternatively, you may obtain a commercial license from mgm technology partners GmbH, that permits use of this software under different terms (including support and maintenance services).
-
-Please contact a12-license@mgm-tp.com for more information.
-
-You must select and comply with exactly one of the above license options.
-
-Warranty Disclaimer (applies to either option)
-THIS SOFTWARE IS PROVIDED “AS IS” AND WITHOUT WARRANTY OF ANY KIND, WHETHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT, EXCEPT WHERE SUCH DISCLAIMERS ARE HELD TO BE LEGALLY INVALID. SEE THE RESPECTIVE LICENSE TEXT FOR DETAILS.
+Copyright (c) 2012-2027 mgm technology partners GmbH
+See LICENSE file for details. For commercial licensing: a12-license@mgm-tp.com
 ////
-
 
 [[anchor-migration-2026-06]]
 == 2026.06
 
-=== Breaking Changes
+[[anchor-migration-2026-06-tooling]]
+=== Migration Tooling for 2026.06
 
-For some breaking changes, we offer OpenRewrite recipes, Codemod transforms, and workflows model migration tool.
-Feel free to check them out as they might help you to upgrade Workflows easier (see <<anchor-automatic-migration, Automatic Migration>>).
+==== OpenRewrite
+
+Applies to the 2026.06 upgrade: the recipe `com.mgmtp.a12.workflows.UpgradeWorkflows_13_0_0` covers two of this release's breaking changes.
+
+* Recipe: `com.mgmtp.a12.workflows.UpgradeWorkflows_13_0_0`, in `workflows-rewrite` 13.0.1 or later (there is no 13.0.0 artifact)
+* Changes it makes:
+** Renames the process-variable deserialization event in Java and Kotlin sources: `ProcessVariableBeforeDeserializationEvent` -> `ProcessVariableAfterDeserializationEvent`.
+** Moves a configuration property under the `extension` prefix in `.properties` and YAML files, for example `mgmtp.a12.workflows.automaticSynchronization.enabled` -> `mgmtp.a12.workflows.extension.automaticSynchronization.enabled`. In YAML the rewritten key is written in dotted form and neighbouring keys may be re-indented, so expect the diff to look like this:
++
+[source,yaml]
+----
+# before
+mgmtp:
+  a12:
+    workflows:
+      extension:
+        something: false
+      automaticSynchronization:
+        enabled: true
+    dataservices:
+      query:
+        mode: EXCLUSIVE
+
+# after
+mgmtp:
+  a12:
+    workflows:
+        extension:
+          something: false
+        extension.automaticSynchronization.enabled: true
+    dataservices:
+      query:
+        mode: EXCLUSIVE
+----
+* Not covered by the recipe:
+** The CIB 7 changes below — the version-step migration guides, the required `cibseven.webclient.authentication.jwtSecret` property, and the `-4`/`-7` artifact suffixes — all remain manual.
+** The Spring platform migration and the Jackson package moves — see Overall Changes and the Jackson entries below. Both are manual.
+** The kebab-case spelling of the renamed property. The recipe matches only the literal key `mgmtp.a12.workflows.automaticSynchronization.enabled`; a project that followed the configuration chapter and wrote `mgmtp.a12.workflows.automatic-synchronization.enabled` instead is not touched, and after the prefix change that key binds to nothing. If your project used the kebab-case spelling, make this edit by hand.
+* Running the recipe is optional — every change it makes can be made by hand instead. The property rename itself is required: a project that does not run the recipe must make the same edit, whichever spelling it used.
+
+==== Frontend Transform
+
+Applies to the 2026.06 upgrade: `workflows-core` can only be imported from its package root.
+
+* Breaking change: deep imports such as `@com.mgmtp.a12.workflows/workflows-core/lib/sagas/index.js` no longer resolve. Import from `@com.mgmtp.a12.workflows/workflows-core` instead.
+* Run the 12.2.0 migration for the top-level imports. There is no separate 13.x transform for this change; the 12.2.0 recipe `prefer-top-level-imports` (see <<anchor-migration-2025-06-codemod-12-2-0,its effects>>) makes it. Run it with
++
+[source,bash]
+----
+npx @com.mgmtp.a12.workflows/workflows-codemod@<workflows-version> 12.2.0 <path-to-your-tsconfig>
+----
++
+Replace `<workflows-version>` with the `workflows-codemod` version to run, 13.1.0 or later (see <<anchor-codemod,Automatic Migration>>).
+* Running the recipe is optional — the same edits can be made by hand. The change itself is required for any project using deep imports.
+* Deep imports of files the package root does not export, such as anything under `lib/**/internal/`, are rewritten as well and then fail with "has no exported member". These files are no longer part of the public API; replace their use by hand.
+* Not covered: re-exports (`export ... from`), deep imports written as a dynamic `import()` call, and imports of other A12 packages.
+* Since 13.1.0, the optional recipe `remove-explicit-workflows-data-providers` (run it with `<version>` `13.1.0`) removes the explicit registration of the Workflows data providers, which `withWorkflows` now makes itself (see <<anchor-migration-2026-06-data-providers,Explicit registration of the Workflows data providers>>).
+Changes it makes: removes `...OverviewEngineFactories.createDataProviders(WorkflowsFactories.createDataLoader())` from an `addDataHandlers` call passed to `combineFeatures` — or the whole `addDataHandlers` call if that was its only argument — plus the imports only it used.
+It applies only to projects using both `withWorkflows` and `withOverviewEngine`. Other uses of `WorkflowsFactories.createDataLoader()` are left unchanged and reported with file and line.
+
+==== BPMN Model Migration Tool
+
+Does not apply to the 2026.06 upgrade: no model migration step targets the 2026.06 model version. Existing BPMN models remain valid without running the tool.
+
+=== Breaking Changes
 
 ==== CIB 7 / Process Engine
 
@@ -35,12 +86,61 @@ This is required in all cases, as each step includes mandatory database updates:
 * The property `cibseven.webclient.authentication.jwtSecret` is required now and needs to be set to a secret with a minimum length of 155 characters, base64 encoded.
 * CIB7 Spring Boot starter artifacts now carry a "-4" suffix to distinguish between Spring Boot 3 and 4 artifacts
 * CIB7 Spring framework artifacts now carry a "-7" suffix to distinguish between Spring 6 and 7 artifacts
+* None of the above is covered by the OpenRewrite recipe; see <<anchor-migration-2026-06-tooling,Migration Tooling for 2026.06>>.
+
+==== Overall Changes
+
+* Version upgrades (A12 wide), from the latest 2025.06 release (12.2.9)
+** Spring Boot 3.5.16 -> 4.1.1
+** Spring Framework 6.2.19 -> 7.0.9
+** Spring Security 6.5.11 -> 7.1.1
+* If your application depends on Spring Boot, Spring Framework or Spring Security directly, you must migrate it to Spring Boot 4 — this is a consumer obligation, not merely the CIB 7 artifact-suffix change described above.
+* Required, and not automated by any A12 Workflows tool — follow Spring's own migration guides.
+* The Java baseline is unchanged at 21; this upgrade does not require a JDK upgrade.
+
+==== Workflows Engine
+
+* The event `ProcessVariableBeforeDeserializationEvent` has been renamed to `ProcessVariableAfterDeserializationEvent`, because deserialization has already happened when the event is published. If you listen for it with `@EventListener`, update the type (see <<anchor-cib7-process-variable-serialization,Process Variable Serialization>>). Covered by the OpenRewrite recipe — running it is optional, the rename is required.
+* Jackson has been upgraded from 2 to 3.2.4. Code using Jackson types that A12 Workflows exposes must import them from `tools.jackson.databind` instead of `com.fasterxml.jackson.databind` — see the Workflows Extension entry below for an example.
+* Jackson annotations are unaffected: `@JsonProperty`, `@JsonCreator` and `@JsonIgnoreProperties` keep their `com.fasterxml.jackson.annotation` imports. Do not rewrite those.
+* Both Jackson versions remain available, so the old import still compiles on its own. The error appears where the value is used, as a type mismatch rather than an unresolved import.
+* Required, and not automated by `UpgradeWorkflows_13_0_0` — the recipe does not rewrite imports or bean types.
+
+==== Workflows Engine Modeler Extension
+
+No breaking changes in 2026.06. No action required.
 
 ==== Workflows Extension
 
-* The property `mgmtp.a12.workflows.automaticSynchronization.enabled` has been renamed to `mgmtp.a12.workflows.extension.automaticSynchronization.enabled`.
+* The property `mgmtp.a12.workflows.automaticSynchronization.enabled` has been renamed to `mgmtp.a12.workflows.extension.automaticSynchronization.enabled`. Covered by the OpenRewrite recipe `com.mgmtp.a12.workflows.UpgradeWorkflows_13_0_0` (see <<anchor-migration-2026-06-tooling,Migration Tooling for 2026.06>>) — running the recipe is optional, but the rename itself is required.
+* Jackson has been upgraded from 2 to 3.2.4. Extension event payloads now carry `tools.jackson.databind.JsonNode` — for example, an `@EventListener` reading `ProcessBeforeStartEvent.variables` or `ProcessAfterStartEvent.variables` must import `JsonNode` from `tools.jackson.databind`.
+** If you override the extension's object mapper bean (see the Object Mapper Configuration section of the Workflows Extension chapter), it must now produce a `tools.jackson.databind.ObjectMapper`.
+** The Kotlin module has moved as well: register `tools.jackson.module.kotlin.KotlinModule` from `tools.jackson.module:jackson-module-kotlin` 3.2.4 instead of `com.fasterxml.jackson.module.kotlin.KotlinModule`.
+** Jackson annotations are unaffected: `@JsonProperty`, `@JsonCreator` and `@JsonIgnoreProperties` keep their `com.fasterxml.jackson.annotation` imports.
+** Both Jackson versions remain available, so the old import still compiles on its own. The error appears where the value is used, as a type mismatch rather than an unresolved import.
+** Required, and not automated by `UpgradeWorkflows_13_0_0` — the recipe does not rewrite imports or bean types.
+
+==== Workflows Extension Client
+
+No breaking changes in 2026.06. No action required.
+
+[[anchor-migration-2026-06-workflows-core]]
+==== Workflows Core
+
+* `workflows-core` can only be imported from its package root; deep imports such as `@com.mgmtp.a12.workflows/workflows-core/lib/sagas/index.js` no longer resolve.
+** Required for any project using deep imports. Replace them with top-level imports, for example `import { workflowsSagas } from "@com.mgmtp.a12.workflows/workflows-core"`. What you import does not change, only where you import it from.
+** Deep imports of files the package root does not export, such as anything under `lib/**/internal/`, have no top-level replacement. These files are no longer part of the public API; replace their use.
+** Covered by the 12.2.0 recipe `prefer-top-level-imports` (see <<anchor-migration-2026-06-tooling,Migration Tooling for 2026.06>>) — running it is optional, the change itself is required.
 
 === Non-Breaking Changes
+
+==== CIB 7 / Process Engine
+
+* CIB 7 does not integrate UAA authorization, so the property `mgmtp.a12.uaa.authorization.authorization-definition` has no effect in CIB 7.
+If your CIB 7 configuration sets this property, you can remove it.
+* CIB 7 does not need a roles file.
+You can remove `mgmtp.a12.uaa.authentication.principal.access-rights-resource` and the mount of the roles file from your CIB 7 deployment.
+The role and the access rights of the technical user that CIB 7 uses to call Data Services remain defined in the roles file of Data Services.
 
 ==== Workflows Extension
 
@@ -53,9 +153,59 @@ Operation names are now compared exactly, the property is read in every form Dat
 * The role of the CIB 7 technical user is no longer needed in the `roles` annotation of Form Models.
 You can remove that role from your Form Models.
 
+==== Workflows Core
+
+* Since Workflows 13.1, a flow named `TaskFlow` is no longer required for the generated task form scenes.
+If the application model has no such flow, they are added to the flow that contains the scene of the task overview, but only for task forms that no scene of the application model shows yet.
+Previously, no scenes were generated in this case, so clicking a task opened nothing unless you modeled its form scene yourself.
+Application models with a `TaskFlow` behave as before: the generated scenes are added to the first flow named `TaskFlow`.
+
 === Deprecation
 
 ==== Workflows Extension
 
 * The extension adding operations to `mgmtp.a12.dataservices.json-rpc.allowed-operations` automatically is deprecated and will be removed in 2027.06.
 Add `A12_WORKFLOWS_OPERATIONS` to the property, plus `SET_STATUS` if your processes use `setStatusDelegate` and `GET_PROCESS_VARIABLE_UPDATES` if they use `syncAvailableFieldsDelegate`.
+
+==== Workflows Core
+
+[[anchor-migration-2026-06-data-providers]]
+===== Explicit registration of the Workflows data providers
+
+If you use the Composable Client API, `withWorkflows` now registers the data providers for task lists itself.
+Remove the explicit registration from your `appsetup`:
+
+[source,typescript]
+----
+// remove this line
+addDataHandlers(...OverviewEngineFactories.createDataProviders(WorkflowsFactories.createDataLoader())),
+----
+
+Keeping the line does not break task lists, as the data providers of `withWorkflows` take precedence for them.
+However, if the line comes before `withOverviewEngine`, its data providers still handle all other overviews with the Overview Engine's default data loader, bypassing a custom `overviewEngine.dataLoader`.
+After removing the line, `withWorkflows` can be placed anywhere in `combineFeatures`.
+
+Check the following cases, as the data providers of `withWorkflows` change how task lists are loaded in them:
+
+* If you pass an Overview Engine module configuration on the explicit line, e.g. `OverviewEngineFactories.createDataProviders(WorkflowsFactories.createDataLoader(), moduleConfig)`, task lists no longer use it.
+The data providers of `withWorkflows` read the module configuration from `overviewEngine.moduleConfig` of the initial configuration passed to `combineFeatures`.
+Move it there before removing the line, so that task lists keep its page size, request selectors and filter state selectors.
+The automatic migration leaves such a line unchanged and reports it.
+* If you set a custom `overviewEngine.dataLoader`, task lists now load through it, after the Workflows constraints have been added to the query.
+Before, the explicit line always used the Overview Engine's default data loader for task lists.
+* Do not set `overviewEngine.dataLoader` to `WorkflowsFactories.createDataLoader()`.
+`withWorkflows` already wraps your data loader for task lists, so the Workflows constraints would be added to their queries twice.
+Set your own data loader there, or none.
+* If you register your own data provider for task lists (activities whose descriptor `view` is `"TaskList"`), the data providers of `withWorkflows` now take precedence over it.
+To keep your data provider, replace `withWorkflows` with `withWorkflowsPlatformSagas` and `withWorkflowsMiddlewares`, which integrate Workflows without its data providers:
++
+[source,typescript]
+----
+combineFeatures(
+    // ...
+    withWorkflowsPlatformSagas,
+    withWorkflowsMiddlewares
+)
+----
+
+<<anchor-codemod, Covered by automatic migration>>

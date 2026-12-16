@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_MessageEndEventTemplateTest" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.25.0" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.17.0">
+  <bpmn:collaboration id="Collaboration_MessageEndEvent">
+    <bpmn:participant id="Participant_EndEventOrigin" name="Origin" processRef="MessageEndEventOriginProcess" />
+    <bpmn:participant id="Participant_EndEventCalled" name="Called" processRef="MessageEndEventCalledProcess" />
+    <bpmn:participant id="Participant_EndEventUnmatched" name="Unmatched" processRef="MessageEndEventUnmatchedProcess" />
+  </bpmn:collaboration>
+  <bpmn:process id="MessageEndEventOriginProcess" name="MessageEndEventOriginProcess" isExecutable="true">
+    <bpmn:startEvent id="EndEventOriginStartEvent">
+      <bpmn:outgoing>Flow_EndEventOrigin</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="Flow_EndEventOrigin" sourceRef="EndEventOriginStartEvent" targetRef="MessageEndEvent" />
+    <bpmn:endEvent id="MessageEndEvent" name="Call other process" camunda:modelerTemplate="messageThrowEventWithVariable" camunda:modelerTemplateVersion="2">
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="messageName">endEventTestMessage</camunda:inputParameter>
+          <camunda:inputParameter name="businessKey">${execution.businessKey}</camunda:inputParameter>
+          <camunda:inputParameter name="allVariables">${execution.getVariables()}</camunda:inputParameter>
+        </camunda:inputOutput>
+        <camunda:executionListener event="start">
+          <camunda:script scriptFormat="groovy">execution.getProcessEngineServices().getRuntimeService().createMessageCorrelation(messageName).processInstanceBusinessKey(businessKey).setVariables(allVariables).correlate()</camunda:script>
+        </camunda:executionListener>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_EndEventOrigin</bpmn:incoming>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_EndEventOrigin" />
+    </bpmn:endEvent>
+  </bpmn:process>
+  <bpmn:process id="MessageEndEventCalledProcess" name="MessageEndEventCalledProcess" isExecutable="true">
+    <bpmn:startEvent id="EndEventCalledStartEvent">
+      <bpmn:outgoing>Flow_EndEventCalledStart</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_EndEventCalled" messageRef="Message_EndEventTestMessage" />
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="Flow_EndEventCalledStart" sourceRef="EndEventCalledStartEvent" targetRef="CalledEndEventUserTask" />
+    <bpmn:userTask id="CalledEndEventUserTask" name="Wait" camunda:formKey="FillApplicantInfo_FM">
+      <bpmn:incoming>Flow_EndEventCalledStart</bpmn:incoming>
+      <bpmn:outgoing>Flow_EndEventCalledEnd</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="Flow_EndEventCalledEnd" sourceRef="CalledEndEventUserTask" targetRef="EndEventCalledEndEvent" />
+    <bpmn:endEvent id="EndEventCalledEndEvent">
+      <bpmn:incoming>Flow_EndEventCalledEnd</bpmn:incoming>
+    </bpmn:endEvent>
+  </bpmn:process>
+  <bpmn:process id="MessageEndEventUnmatchedProcess" name="MessageEndEventUnmatchedProcess" isExecutable="true">
+    <bpmn:startEvent id="EndEventUnmatchedStartEvent">
+      <bpmn:outgoing>Flow_EndEventUnmatched</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="Flow_EndEventUnmatched" sourceRef="EndEventUnmatchedStartEvent" targetRef="UnmatchedMessageEndEvent" />
+    <bpmn:endEvent id="UnmatchedMessageEndEvent" name="Call missing process" camunda:modelerTemplate="messageThrowEventWithVariable" camunda:modelerTemplateVersion="2">
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="messageName">endEventUnmatchedTestMessage</camunda:inputParameter>
+          <camunda:inputParameter name="businessKey">${execution.businessKey}</camunda:inputParameter>
+          <camunda:inputParameter name="allVariables">${execution.getVariables()}</camunda:inputParameter>
+        </camunda:inputOutput>
+        <camunda:executionListener event="start">
+          <camunda:script scriptFormat="groovy">execution.getProcessEngineServices().getRuntimeService().createMessageCorrelation(messageName).processInstanceBusinessKey(businessKey).setVariables(allVariables).correlate()</camunda:script>
+        </camunda:executionListener>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_EndEventUnmatched</bpmn:incoming>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_EndEventUnmatched" />
+    </bpmn:endEvent>
+  </bpmn:process>
+  <bpmn:message id="Message_EndEventTestMessage" name="endEventTestMessage" />
+  <bpmndi:BPMNDiagram id="BPMNDiagram_MessageEndEvent">
+    <bpmndi:BPMNPlane id="BPMNPlane_MessageEndEvent" bpmnElement="Collaboration_MessageEndEvent">
+      <bpmndi:BPMNShape id="Participant_EndEventOrigin_di" bpmnElement="Participant_EndEventOrigin" isHorizontal="true">
+        <dc:Bounds x="129" y="90" width="600" height="200" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEventOriginStartEvent_di" bpmnElement="EndEventOriginStartEvent">
+        <dc:Bounds x="179" y="159" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="MessageEndEvent_di" bpmnElement="MessageEndEvent">
+        <dc:Bounds x="312" y="159" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="285" y="202" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_EndEventOrigin_di" bpmnElement="Flow_EndEventOrigin">
+        <di:waypoint x="215" y="177" />
+        <di:waypoint x="312" y="177" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Participant_EndEventCalled_di" bpmnElement="Participant_EndEventCalled" isHorizontal="true">
+        <dc:Bounds x="129" y="360" width="600" height="200" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEventCalledStartEvent_di" bpmnElement="EndEventCalledStartEvent">
+        <dc:Bounds x="222" y="429" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CalledEndEventUserTask_di" bpmnElement="CalledEndEventUserTask">
+        <dc:Bounds x="370" y="407" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEventCalledEndEvent_di" bpmnElement="EndEventCalledEndEvent">
+        <dc:Bounds x="532" y="429" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_EndEventCalledStart_di" bpmnElement="Flow_EndEventCalledStart">
+        <di:waypoint x="258" y="447" />
+        <di:waypoint x="370" y="447" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_EndEventCalledEnd_di" bpmnElement="Flow_EndEventCalledEnd">
+        <di:waypoint x="470" y="447" />
+        <di:waypoint x="532" y="447" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Participant_EndEventUnmatched_di" bpmnElement="Participant_EndEventUnmatched" isHorizontal="true">
+        <dc:Bounds x="129" y="630" width="600" height="200" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEventUnmatchedStartEvent_di" bpmnElement="EndEventUnmatchedStartEvent">
+        <dc:Bounds x="179" y="699" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="UnmatchedMessageEndEvent_di" bpmnElement="UnmatchedMessageEndEvent">
+        <dc:Bounds x="312" y="699" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="280" y="742" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_EndEventUnmatched_di" bpmnElement="Flow_EndEventUnmatched">
+        <di:waypoint x="215" y="717" />
+        <di:waypoint x="312" y="717" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -1,21 +1,8 @@
 ////
 SPDX-License-Identifier: EUPL-1.2 OR LicenseRef-commercial
-Copyright (c) 2012-2026 mgm technology partners GmbH
-Dual License
-This source file is part of the mgm A12 Platform and available under a choice of two different licenses:
-1. Open-Source License – EUPL v1.2
-You may redistribute and/or modify this file under the terms of the European Union Public License, version 1.2 - see https://eupl.eu/.
-2. Commercial License
-Alternatively, you may obtain a commercial license from mgm technology partners GmbH, that permits use of this software under different terms (including support and maintenance services).
-
-Please contact a12-license@mgm-tp.com for more information.
-
-You must select and comply with exactly one of the above license options.
-
-Warranty Disclaimer (applies to either option)
-THIS SOFTWARE IS PROVIDED “AS IS” AND WITHOUT WARRANTY OF ANY KIND, WHETHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT, EXCEPT WHERE SUCH DISCLAIMERS ARE HELD TO BE LEGALLY INVALID. SEE THE RESPECTIVE LICENSE TEXT FOR DETAILS.
+Copyright (c) 2012-2027 mgm technology partners GmbH
+See LICENSE file for details. For commercial licensing: a12-license@mgm-tp.com
 ////
-
 
 [[anchor-migration-2025-06]]
 == 2025.06
@@ -60,7 +47,6 @@ Feel free to check them out as they might help you to upgrade Workflows easier (
 ==== Workflows Engine (previously Camunda)
 
 * The executable main class `CamundaApplication` has been renamed to `ProcessEngineApplication`.
-* The event `ProcessVariableBeforeDeserializationEvent` has been renamed to `ProcessVariableAfterDeserializationEvent`, as the Java deserialization has already been performed when the event is published.
 * The `CreateDocumentDelegate` does not validate the created document anymore.
 * JS scripting is not supported natively in CIB 7. We removed the respective dependencies from `workflows-engine`.
 ** Groovy scripting remains supported.
@@ -123,3 +109,48 @@ NOTE: The Camunda Modeler enables you to update the applied _Element Template_ w
 ** This Data Loader is able to differentiate between Workflows specific `TaskList` and standard overview, which shows documents not including Workflows Metadata.
 ** <<anchor-codemod, Covered by automatic migration>>
 * Actions, Sagas, and middlewares that relate to *AssignTaskOperation* and *CompleteTaskOperation* had the locale parameter removed, see the Workflows Extension migration notes. To migrate, adjust any calls correspondingly.
+
+=== Automatic Migration Tool Effects
+
+See <<anchor-automatic-migration,Automatic Migration>> for how to obtain and run each tool.
+
+==== OpenRewrite recipe `com.mgmtp.a12.workflows.UpgradeWorkflows_12_0_0`
+
+This recipe will make the following changes:
+
+* Replaces all Camunda dependencies for Gradle & Maven with their CIB 7 equivalents
+* Replaces all Java imports from Camunda with their CIB 7 equivalents
+* Renames dependencies on `workflows-camunda-distribution` to `workflows-engine-distribution` (only works for certain dependency declarations)
+* Renames the workflows specific configuration properties and the respective environment variables. Have a look at the tables <<anchor-migration-2025-06-workflows-engine,here>>.
+* Renames artifact ID `workflows-camunda` and `workflows-camunda-distribution` to `workflows-engine` and `workflows-engine-distribution`
+* Renames `CamundaApplication` to `ProcessEngineApplication`
+* Renames imports that begin with `com.mgmtp.a12.workflows.camunda` to `com.mgmtp.a12.workflows.engine`
+* Renames the package `com.mgmtp.a12.workflows.extension.internal.operation.event` to `com.mgmtp.a12.workflows.extension.event` (since `workflows-rewrite` 12.0.2)
+* Removes the property `mgmtp.a12.workflows.extension.set-status-event-publishing.enabled` from any `.yaml` and `.properties` files
+* Changes the value of `mgmtp.a12.dataservices.query.mode` from `DISABLED` and `IN_PARALLEL` to `EXCLUSIVE` in any `.yaml` and `.properties` files
+* Replaces `dataservices-embedded_jms` with `workflows-embedded_jms` in all `.yaml` and `.properties` files
+
+==== Codemod transform `workflows-codemod@12.0.0`
+
+The `workflows-codemod@12.0.0` transform will do the following changes. Since `workflows-codemod` 13.1.0 it is the recipe `replace-task-overview-data-provider`, run with target version `12.0.0` (see <<anchor-codemod,Automatic Migration>>).
+
+* Removes TaskOverviewDataProvider defined as `new TaskOverviewDataProvider()` or `taskOverviewDataProvider` and inserts the Workflows specific Data Loader as argument into Overview Engine's Data provider.
+** Adjusts the imports respectively.
+** TaskOverviewDataProvider does not exist any more and Workflows Data Loader in combination with Overview Engine's Data provider enables showing tasks on the Workflows specific `TaskList`.
+
+[[anchor-migration-2025-06-codemod-12-2-0]]
+==== Codemod recipe `prefer-top-level-imports` (12.2.0)
+
+Run with `workflows-codemod` 13.1.0 or later, replacing `<workflows-version>` with that version (see <<anchor-codemod,Automatic Migration>>):
+
+[source,bash]
+----
+npx @com.mgmtp.a12.workflows/workflows-codemod@<workflows-version> 12.2.0 <path-to-your-tsconfig>
+----
+
+This recipe will make the following changes:
+
+* Rewrites deep `workflows-core` imports to top-level imports, for example `import { workflowsSagas } from "@com.mgmtp.a12.workflows/workflows-core/lib/sagas/index.js"` becomes `import { workflowsSagas } from "@com.mgmtp.a12.workflows/workflows-core"`. What you import does not change, only where you import it from.
+* Combines the resulting top-level imports into one statement per file.
+
+Running this recipe on 12.x is optional: deep imports still resolve there. It rewrites every deep import, including ones of files the package root does not export (for example under `lib/**/internal/`), and those then fail to compile on 12.x. Review the result and revert such imports if you stay on 12.x. The change itself becomes required when upgrading to 2026.06, see <<anchor-migration-2026-06-tooling,Migration Tooling for 2026.06>>.
