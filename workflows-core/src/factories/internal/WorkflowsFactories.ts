@@ -1,33 +1,7 @@
-/**
+/*
  * SPDX-License-Identifier: EUPL-1.2 OR LicenseRef-commercial
- *
- * Copyright (c) 2012-2026 mgm technology partners GmbH
- *
- * Dual License
- * ------------
- * This source file is part of the mgm A12 Platform and available under
- * a choice of two different licenses:
- *
- * 1. Open-Source License – EUPL v1.2
- *    You may redistribute and/or modify this file under the terms of the
- *    European Union Public License, version 1.2 - see https://eupl.eu/.
- *
- * 2. Commercial License
- *    Alternatively, you may obtain a commercial license from
- *    mgm technology partners GmbH, that permits use of this software
- *    under different terms (including support and maintenance services).
- *
- *    Please contact a12-license@mgm-tp.com for more information.
- *
- * You must select and comply with exactly one of the above license options.
- *
- * Warranty Disclaimer (applies to either option)
- * ----------------------------------------------
- * THIS SOFTWARE IS PROVIDED “AS IS” AND WITHOUT WARRANTY OF ANY KIND,
- * WHETHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
- * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
- * NON-INFRINGEMENT, EXCEPT WHERE SUCH DISCLAIMERS ARE HELD TO BE
- * LEGALLY INVALID. SEE THE RESPECTIVE LICENSE TEXT FOR DETAILS.
+ * Copyright (c) 2012-2027 mgm technology partners GmbH
+ * See LICENSE file for details. For commercial licensing: a12-license@mgm-tp.com
  */
 
 import { Middleware } from "redux";
@@ -44,7 +18,39 @@ import {
 import { workflowsSagas } from "../../sagas/index.js";
 import { workflowsDataLoader } from "../../data/workflowsDataLoader.js";
 
+/**
+ * Namespace of factory functions for integrating A12 Workflows into an A12 BAP
+ * client application using the classic module-based registration approach.
+ *
+ * The module from {@link WorkflowsFactories.createModule} contains only the middlewares. The sagas that handle
+ * the `.started` actions must be registered as platform sagas as well, see
+ * {@link WorkflowsFactories.createApplicationSagas}.
+ *
+ * Applications using the Composable Client API can use the experimental `withWorkflows` helper instead, or
+ * `withWorkflowsPlatformSagas` and `withWorkflowsMiddlewares` separately. All of them are exported from the
+ * package root.
+ *
+ * @example
+ * ```typescript
+ * import { WorkflowsFactories } from "@com.mgmtp.a12.workflows/workflows-core";
+ *
+ * ModuleRegistryProvider.getInstance().addModule(WorkflowsFactories.createModule());
+ *
+ * return ApplicationFactories.createApplicationSetup({
+ * 	...otherConfigurations,
+ * 	overridePlatformSagas: [...otherSagas, ...WorkflowsFactories.createApplicationSagas()]
+ * });
+ * ```
+ */
 export namespace WorkflowsFactories {
+	/**
+	 * Creates the A12 client `Module` descriptor for the Workflows integration.
+	 *
+	 * The module bundles the default middlewares and an empty data-reducer set
+	 * under the id `"WorkflowsClientModule"`. Register the returned module with
+	 * the A12 application during bootstrap, together with the sagas from
+	 * {@link createApplicationSagas}; the module does not contain them.
+	 */
 	export function createModule(): Module {
 		return {
 			id: "WorkflowsClientModule",
@@ -54,19 +60,31 @@ export namespace WorkflowsFactories {
 		};
 	}
 
+	/** Workflows middlewares with built-in defaults; see {@link createMiddlewaresFromOptions} to customise. */
 	export const createMiddlewares: () => Middleware[] = () => workflowsMiddlewares();
 
+	/** Workflows middlewares with explicit options and inclusions; see {@link workflowsMiddlewares}. */
 	export const createMiddlewaresFromOptions: (
 		options?: WorkflowsMiddlewareOptions,
 		inclusions?: WorkflowsMiddlewareInclusions
 	) => Middleware[] = (options, inclusions) => workflowsMiddlewares(options, inclusions);
 
+	/**
+	 * Overview Engine data loader for Workflows task lists.
+	 *
+	 * For activities whose descriptor `view` is `WorkflowsConstants.TASK_LIST_VIEW`, it restricts list-document
+	 * queries to documents representing a live task. All other activities are delegated unchanged to the Overview
+	 * Engine's default data loader, so it replaces rather than wraps a custom overview data loader.
+	 */
 	export const createDataLoader: () => OverviewEngineDataLoader = () => workflowsDataLoader;
 
+	/** Workflows registers no activity data reducers; always returns an empty array. */
 	export const createDataReducers: () => ActivityReducers.DataReducer[] = () => [];
 
+	/** Saga descriptors to register as platform sagas during bootstrap; see {@link workflowsSagas}. */
 	export const createApplicationSagas: () => ApplicationSaga.Descriptor[] = () => workflowsSagas;
 
+	/** Workflows registers no view components; always returns `undefined`. */
 	export const viewComponentProvider = () => {
 		return undefined;
 	};

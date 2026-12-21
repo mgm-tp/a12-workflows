@@ -1,7 +1,7 @@
 THIRD_PARTY_NOTICES
 
 Component: A12 Workflows
-Generated: 2026-11-16 for mgm A12 Platform 2025.06
+Generated: 2026-12-03 for mgm A12 Platform 2025.06
 
 The mgm A12 Platform is developed by mgm technology partners GmbH.
 
@@ -22,7 +22,7 @@ The following third-party components are included in this distribution:
 - @com.mgmtp.a12.client/client-core 16.2.2, licensed under EUPL v1.2
 	Copyright (C) 2012-2026 mgm technology partners GmbH
 	Source: https://github.com/mgm-tp
-- @com.mgmtp.a12.dataservices/dataservices-access 38.4.5, licensed under EUPL v1.2
+- @com.mgmtp.a12.dataservices/dataservices-access 38.5.0, licensed under EUPL v1.2
 	Copyright (C) 2012-2026 mgm technology partners GmbH
 	Source: https://github.com/mgm-tp
 - @com.mgmtp.a12.devtools/codemod 2.2.2, licensed under EUPL v1.2
@@ -37,10 +37,10 @@ The following third-party components are included in this distribution:
 - @com.mgmtp.a12.devtools/tsconfig 1.1.0, licensed under EUPL v1.2
 	Copyright (C) 2012-2026 mgm technology partners GmbH
 	Source: https://github.com/mgm-tp
-- @com.mgmtp.a12.expression/expression-core 2.0.7, licensed under EUPL v1.2
+- @com.mgmtp.a12.expression/expression-core 2.0.8, licensed under EUPL v1.2
 	Copyright (C) 2012-2026 mgm technology partners GmbH
 	Source: https://github.com/mgm-tp
-- @com.mgmtp.a12.formengine/formengine-core 38.4.3, licensed under EUPL v1.2
+- @com.mgmtp.a12.formengine/formengine-core 38.4.4, licensed under EUPL v1.2
 	Copyright (C) 2012-2026 mgm technology partners GmbH
 	Source: https://github.com/mgm-tp
 - @com.mgmtp.a12.kernel/kernel-core-runtime-api-ts 30.8.6, licensed under EUPL v1.2
@@ -49,13 +49,13 @@ The following third-party components are included in this distribution:
 - @com.mgmtp.a12.kernel/kernel-md-facade 30.8.6, licensed under EUPL v1.2
 	Copyright (C) 2012-2026 mgm technology partners GmbH
 	Source: https://github.com/mgm-tp
-- @com.mgmtp.a12.overviewengine/overviewengine-core 38.3.1, licensed under EUPL v1.2
+- @com.mgmtp.a12.overviewengine/overviewengine-core 38.3.2, licensed under EUPL v1.2
 	Copyright (C) 2012-2026 mgm technology partners GmbH
 	Source: https://github.com/mgm-tp
-- @com.mgmtp.a12.relationshipengine/relationshipengine-core 2.3.2, licensed under EUPL v1.2
+- @com.mgmtp.a12.relationshipengine/relationshipengine-core 2.3.3, licensed under EUPL v1.2
 	Copyright (C) 2012-2026 mgm technology partners GmbH
 	Source: https://github.com/mgm-tp
-- @com.mgmtp.a12.uaa/uaa-authentication-client 9.4.1, licensed under EUPL v1.2
+- @com.mgmtp.a12.uaa/uaa-authentication-client 9.4.4, licensed under EUPL v1.2
 	Copyright (C) 2012-2026 mgm technology partners GmbH
 	Source: https://github.com/mgm-tp
 - @com.mgmtp.a12.utils/utils-collections 6.2.0, licensed under EUPL v1.2
@@ -193,34 +193,34 @@ The following third-party components are included in this distribution:
 - com.h2database/h2 2.3.232, licensed under MPL-2.0
 	Copyright 2004-2025 H2 Group. Multiple-Licensed under the MPL 2.0, and the EPL 1.0 (https://h2database.com/html/license.html)
 	Source: https://github.com/h2database/h2database
-- com.mgmtp.a12.dataservices/dataservices-client-spring-boot-autoconfigure 38.4.6, licensed under EUPL v1.2
+- com.mgmtp.a12.dataservices/dataservices-client-spring-boot-autoconfigure 38.5.0, licensed under EUPL v1.2
 	Copyright (C) 2012-2026 mgm technology partners GmbH
 	Source: https://github.com/mgm-tp
-- com.mgmtp.a12.dataservices/dataservices-core 38.4.6, licensed under EUPL v1.2
+- com.mgmtp.a12.dataservices/dataservices-core 38.5.0, licensed under EUPL v1.2
 	Copyright (C) 2012-2026 mgm technology partners GmbH
 	Source: https://github.com/mgm-tp
-- com.mgmtp.a12.dataservices/dataservices-core-spring-boot-autoconfigure 38.4.6, licensed under EUPL v1.2
+- com.mgmtp.a12.dataservices/dataservices-core-spring-boot-autoconfigure 38.5.0, licensed under EUPL v1.2
 	Copyright (C) 2012-2026 mgm technology partners GmbH
 	Source: https://github.com/mgm-tp
-- com.mgmtp.a12.dataservices/dataservices-domain 38.4.6, licensed under EUPL v1.2
+- com.mgmtp.a12.dataservices/dataservices-domain 38.5.0, licensed under EUPL v1.2
 	Copyright (C) 2012-2026 mgm technology partners GmbH
 	Source: https://github.com/mgm-tp
-- com.mgmtp.a12.dataservices/dataservices-server-app 38.4.6, licensed under EUPL v1.2
+- com.mgmtp.a12.dataservices/dataservices-server-app 38.5.0, licensed under EUPL v1.2
 	Copyright (C) 2012-2026 mgm technology partners GmbH
 	Source: https://github.com/mgm-tp
 - com.mgmtp.a12.kernel/kernel-conversion-java 30.8.7, licensed under EUPL v1.2
 	Copyright (C) 2012-2026 mgm technology partners GmbH
 	Source: https://github.com/mgm-tp
-- com.mgmtp.a12.uaa/uaa-authentication 9.4.2, licensed under EUPL v1.2
+- com.mgmtp.a12.uaa/uaa-authentication 9.4.4, licensed under EUPL v1.2
 	Copyright (C) 2012-2026 mgm technology partners GmbH
 	Source: https://github.com/mgm-tp
-- com.mgmtp.a12.uaa/uaa-authentication-principal-extension 9.4.2, licensed under EUPL v1.2
+- com.mgmtp.a12.uaa/uaa-authentication-principal-extension 9.4.4, licensed under EUPL v1.2
 	Copyright (C) 2012-2026 mgm technology partners GmbH
 	Source: https://github.com/mgm-tp
-- com.mgmtp.a12.uaa/uaa-authentication-principal-extension-spring-boot-autoconfigure 9.4.2, licensed under EUPL v1.2
+- com.mgmtp.a12.uaa/uaa-authentication-principal-extension-spring-boot-autoconfigure 9.4.4, licensed under EUPL v1.2
 	Copyright (C) 2012-2026 mgm technology partners GmbH
 	Source: https://github.com/mgm-tp
-- com.mgmtp.a12.uaa/uaa-rest-client-spring-boot-autoconfigure 9.4.2, licensed under EUPL v1.2
+- com.mgmtp.a12.uaa/uaa-rest-client-spring-boot-autoconfigure 9.4.4, licensed under EUPL v1.2
 	Copyright (C) 2012-2026 mgm technology partners GmbH
 	Source: https://github.com/mgm-tp
 - com.mgmtp.a12.utils/utils-rest-server-connector-spring-boot-autoconfigure 8.2.5, licensed under EUPL v1.2

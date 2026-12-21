@@ -1,34 +1,9 @@
-/**
+/*
  * SPDX-License-Identifier: EUPL-1.2 OR LicenseRef-commercial
- *
- * Copyright (c) 2012-2026 mgm technology partners GmbH
- *
- * Dual License
- * ------------
- * This source file is part of the mgm A12 Platform and available under
- * a choice of two different licenses:
- *
- * 1. Open-Source License – EUPL v1.2
- *    You may redistribute and/or modify this file under the terms of the
- *    European Union Public License, version 1.2 - see https://eupl.eu/.
- *
- * 2. Commercial License
- *    Alternatively, you may obtain a commercial license from
- *    mgm technology partners GmbH, that permits use of this software
- *    under different terms (including support and maintenance services).
- *
- *    Please contact a12-license@mgm-tp.com for more information.
- *
- * You must select and comply with exactly one of the above license options.
- *
- * Warranty Disclaimer (applies to either option)
- * ----------------------------------------------
- * THIS SOFTWARE IS PROVIDED “AS IS” AND WITHOUT WARRANTY OF ANY KIND,
- * WHETHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
- * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
- * NON-INFRINGEMENT, EXCEPT WHERE SUCH DISCLAIMERS ARE HELD TO BE
- * LEGALLY INVALID. SEE THE RESPECTIVE LICENSE TEXT FOR DETAILS.
+ * Copyright (c) 2012-2027 mgm technology partners GmbH
+ * See LICENSE file for details. For commercial licensing: a12-license@mgm-tp.com
  */
+
 package com.mgmtp.a12.model.workflows.migration
 
 import com.mgmtp.a12.model.workflows.migration.accessor.VersionAccessor
@@ -96,6 +71,12 @@ class WorkflowsMigrator(
         return results
     }
 
+    /**
+     * Controls whether post-migration schema validation is skipped.
+     *
+     * When `true` the migrator does not call [SchemaValidator.validate] after migration. Useful
+     * for tests or documents known to deviate from the schema.
+     */
     fun skipModelValidation(skipModelValidation: Boolean) {
         this.skipModelValidation = skipModelValidation
     }
@@ -196,6 +177,14 @@ class WorkflowsMigrator(
         return MigratorConfigLoader().load(config)
     }
 
+    /**
+     * Fluent builder for [WorkflowsMigrator].
+     *
+     * All required components ([VersionAccessor], [MigratorConfigLocator], [SchemaValidator],
+     * [ModelValidator]) must be set before calling [build].
+     * Prefer using [BPMNMigratorBuilder] for BPMN migrations, which pre-configures these
+     * components automatically.
+     */
     open class Builder {
         private lateinit var versionAccessor: VersionAccessor
         private lateinit var configLocator: MigratorConfigLocator
@@ -203,26 +192,36 @@ class WorkflowsMigrator(
         private lateinit var modelValidator: ModelValidator
         private var optionalSteps: List<String> = emptyList()
 
+        /** Sets the [VersionAccessor] that supplies source and target model versions. */
         fun withVersionAccessor(versionAccessor: VersionAccessor) {
             this.versionAccessor = versionAccessor
         }
 
+        /** Sets the [MigratorConfigLocator] that provides the migration step configuration. */
         fun withConfigLocator(configLocator: MigratorConfigLocator): Builder = apply {
             this.configLocator = configLocator
         }
 
+        /** Sets the [SchemaValidator] that validates the migrated document against the target schema. */
         fun withSchemaValidator(schemaValidator: SchemaValidator): Builder = apply {
             this.schemaValidator = schemaValidator
         }
 
+        /** IDs of optional migration steps to activate; optional steps run only when listed here. */
         fun withOptionalSteps(optionalSteps: List<String>): Builder = apply {
             this.optionalSteps = optionalSteps
         }
 
+        /** Sets the [ModelValidator] that checks the input document is a valid A12 model. */
         fun withModelValidator(modelValidator: ModelValidator): Builder = apply {
             this.modelValidator = modelValidator
         }
 
+        /**
+         * Builds the configured [WorkflowsMigrator].
+         *
+         * @throws UninitializedPropertyAccessException if a required component has not been set
+         */
         fun build(): WorkflowsMigrator = WorkflowsMigrator(
             versionAccessor,
             configLocator,

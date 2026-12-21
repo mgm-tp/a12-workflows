@@ -1,34 +1,9 @@
-/**
+/*
  * SPDX-License-Identifier: EUPL-1.2 OR LicenseRef-commercial
- *
- * Copyright (c) 2012-2026 mgm technology partners GmbH
- *
- * Dual License
- * ------------
- * This source file is part of the mgm A12 Platform and available under
- * a choice of two different licenses:
- *
- * 1. Open-Source License – EUPL v1.2
- *    You may redistribute and/or modify this file under the terms of the
- *    European Union Public License, version 1.2 - see https://eupl.eu/.
- *
- * 2. Commercial License
- *    Alternatively, you may obtain a commercial license from
- *    mgm technology partners GmbH, that permits use of this software
- *    under different terms (including support and maintenance services).
- *
- *    Please contact a12-license@mgm-tp.com for more information.
- *
- * You must select and comply with exactly one of the above license options.
- *
- * Warranty Disclaimer (applies to either option)
- * ----------------------------------------------
- * THIS SOFTWARE IS PROVIDED “AS IS” AND WITHOUT WARRANTY OF ANY KIND,
- * WHETHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
- * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
- * NON-INFRINGEMENT, EXCEPT WHERE SUCH DISCLAIMERS ARE HELD TO BE
- * LEGALLY INVALID. SEE THE RESPECTIVE LICENSE TEXT FOR DETAILS.
+ * Copyright (c) 2012-2027 mgm technology partners GmbH
+ * See LICENSE file for details. For commercial licensing: a12-license@mgm-tp.com
  */
+
 package com.mgmtp.a12.workflows.engine.internal.delegates.relationship
 
 import com.mgmtp.a12.dataservices.relationship.spec.LinkDescriptor
@@ -47,8 +22,21 @@ import org.cibseven.bpm.engine.delegate.JavaDelegate
 import org.springframework.stereotype.Component
 import java.io.IOException
 
+/** The link to replace ([linkRef]) and the descriptor of the link that replaces it. */
 data class RelinkDocumentInfo(val linkRef: String, val linkDescriptor: LinkDescriptor)
 
+/**
+ * Service task delegate `${relinkDocumentDelegate}`: replaces an existing relationship link
+ * with a link between other documents.
+ *
+ * All inputs are required (see [RelinkDocumentDelegateParameters]): `id` is the link to replace,
+ * `relationshipModel` names the Relationship Model; `sourceRole`/`sourceDocRef` and
+ * `targetRole`/`targetDocRef` bind a document to each role of the link.
+ * The id of the resulting link is stored in the local variable `newLinkId`.
+ *
+ * A Data Services error, including a failed connection, fails the service task (incident);
+ * see [LINKAGE_ERROR_ID].
+ */
 @Component(RELINK_DOCUMENT_DELEGATE)
 class RelinkDocumentDelegate(private val relationshipLinkService: RelationshipLinkService) : JavaDelegate {
 
@@ -123,6 +111,10 @@ class RelinkDocumentDelegate(private val relationshipLinkService: RelationshipLi
     )
 }
 
+/**
+ * Inputs and outputs of [RelinkDocumentDelegate]; all inputs are required, output `newLinkId`.
+ * The link to replace is passed as input `id` ([InputVars.LINK_REF]).
+ */
 class RelinkDocumentDelegateParameters :
     DelegateParameters(
         inputs = mapOf(

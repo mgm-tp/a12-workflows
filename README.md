@@ -50,8 +50,8 @@ and run the recipes as necessary from the `@com.mgmtp.a12.workflows/workflows-co
 
 | Tool           | Version    | Note                                                       |
 |----------------|------------|------------------------------------------------------------|
-| Adoptium JDK   | `^21`      | For compiling and running you should use JAVA 21 or higher |
-| Gradle         | `^8.5`     | Gradle version might be latest available                   |
+| Adoptium JDK   | `^21`      | Build with JDK 21; the artifacts run on Java 21 or higher  |
+| Gradle         | `^8.5`     | The Gradle wrapper is not shipped, use an installed Gradle |
 | Node           | `^22.10.0` |                                                            |
 | npm            | `^10.9.0`  |                                                            |
 
@@ -60,20 +60,20 @@ and run the recipes as necessary from the `@com.mgmtp.a12.workflows/workflows-co
 Build the project using Gradle:
 
 ```shell
-./gradlew assemble
+gradle assemble
 ```
 
 #### How to Test
 
 ```shell
-./gradlew check
+gradle check
 ```
 
 #### How to Run
 
 Start the Workflows process engine:
 ```shell
-./gradlew :workflows-engine:bootRun
+gradle :workflows-engine:bootRun
 ```
 
 To run the Workflows Dataservices extension, follow the instructions to include the extension in your A12 Dataservices instance and start your Dataservices instance.

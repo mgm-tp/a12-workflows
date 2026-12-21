@@ -78,10 +78,10 @@ springboot = { id = "org.springframework.boot", version.ref = "springBootVersion
 [versions]
 
 # Versions for A12 components
-a12DataServicesVersion = "38.4.6"
-a12KernelVersion = "30.8.7"
-a12UaaVersion = "9.4.2"
-a12UtilsConnectorVersion = "8.2.5"
+a12DataServicesVersion = "38.5.0"
+a12KernelVersion = "30.8.6"
+a12UaaVersion = "9.4.4"
+a12UtilsConnectorVersion = "8.2.4"
 
 # Versions for other libraries
 activationVersion = "1.1.1"
@@ -97,7 +97,7 @@ commonsIoVersion = "2.19.0"
 commonsLang3Version = "3.17.0"
 commonsMath3Version = "3.6.1"
 hibernateVersion = "8.0.2.Final"
-jacksonVersion = "2.22.1"
+jacksonVersion = "2.22.4"
 jacksonAnnotationsVersion = "2.22"
 jaxbVersion = "4.0.5"
 jaxbApiVersion = "4.0.2"

@@ -1,52 +1,9 @@
-/**
- * LICENSE
+/*
  * SPDX-License-Identifier: EUPL-1.2 OR LicenseRef-commercial
- *
- * mgm A12 Platform – https://www.mgm-tp.com
- * Copyright (c) 2012–2026 mgm technology partners GmbH
- *
- * This software is developed by mgm technology partners GmbH and
- * is available under a choice of two different licenses:
- *
- * 1. Open-Source License – EUPL v1.2
- *    You may redistribute and/or modify this software under the
- *    terms of the European Union Public Licence, version 1.2.
- *    The license text is available at https://eupl.eu/
- *    and included in this distribution as:
- *        licenses/EUPL-1.2.txt
- *
- * 2. Commercial License
- *    Alternatively, you may obtain a commercial license from
- *    mgm technology partners GmbH, that permits use of this
- *    software under different terms (including support and
- *    maintenance options). For commercial licensing, please contact:
- *        a12-license@mgm-tp.com
- *
- * You must select and comply with exactly one of the above
- * licensing options.
- *
- * Third-Party Components
- * ----------------------
- * This software includes third-party components.
- * Their licenses are provided in:
- *    THIRD_PARTY_NOTICES
- *    licenses/   (folder with full license texts)
- *
- * Trademarks
- * ----------
- * “mgm A12” is a registered trademark of mgm technology partners GmbH.
- * The A12 logo is protected by copyright.
- *
- * Warranty Disclaimer (applies to either option)
- * ----------------------------------------------
- * THIS SOFTWARE IS PROVIDED “AS IS” AND WITHOUT WARRANTY OF ANY KIND,
- * WHETHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
- * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT,
- * EXCEPT WHERE SUCH DISCLAIMERS ARE NOT PERMITTED BY APPLICABLE LAW.
- * SEE THE RESPECTIVE LICENSE TEXT FOR DETAILS.
- *
- * End of LICENSE.
+ * Copyright (c) 2012-2027 mgm technology partners GmbH
+ * See LICENSE file for details. For commercial licensing: a12-license@mgm-tp.com
  */
+
 package com.mgmtp.a12.workflows.engine.internal.delegates.templates
 
 import com.mgmtp.a12.workflows.engine.internal.delegates.api.DelegateBeanNames
@@ -76,8 +33,8 @@ import kotlin.streams.asStream
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 abstract class DelegateTemplateTest(
-     val elementTemplateFileName: String,
-     val parametersClass: DelegateParameters
+    val elementTemplateFileName: String,
+    val parametersClass: DelegateParameters,
 ) {
 
     private val inputParameterMap = mutableMapOf<String, Boolean>()
@@ -109,7 +66,6 @@ abstract class DelegateTemplateTest(
 
         // filter for properties input parameter, asyncBefore/After and delegate class
         for (i in 0 until properties.length()) {
-
             val currentProperty = properties.getJSONObject(i)
             val binding = currentProperty.getJSONObject("binding")
             val bindingType = binding.getString("type")
@@ -180,21 +136,21 @@ abstract class DelegateTemplateTest(
     @MethodSource("getDelegateOutputs")
     fun `should find all enum outputs in template with correct source`(outputVariableName: String) {
         // delegate might not have output
-        if(outputVariableName == "") {
+        if (outputVariableName == "") {
             return
         }
 
         // we expect output sources to have the format ${variable}
         outputParameterSources.forEach {
             it.substring(0, 2) shouldBe "\${"
-            it.substring(it.length-1) shouldBe  "}"
+            it.substring(it.length - 1) shouldBe "}"
 
-            val outputVarInTemplate = it.substring(2, it.length-1)
+            val outputVarInTemplate = it.substring(2, it.length - 1)
             outputVarInTemplate shouldBe outputVariableName
         }
     }
 
-     fun getDelegateInputs(): Stream<Arguments> {
+    fun getDelegateInputs(): Stream<Arguments> {
         val inputMap = parametersClass.inputs
         val keys = inputMap.keys.toList()
         val values = inputMap.values.toList()
@@ -204,45 +160,51 @@ abstract class DelegateTemplateTest(
             .asStream()
     }
 
-     fun getDelegateOutputs(): Stream<String> =
-        if (parametersClass.outputs.isEmpty()) {
-            listOf("").stream()
-        } else {
-            parametersClass.outputs.stream()
-        }
+    fun getDelegateOutputs(): Stream<String> = if (parametersClass.outputs.isEmpty()) {
+        listOf("").stream()
+    } else {
+        parametersClass.outputs.stream()
+    }
 }
 
-private class CreateDocumentElementTemplateTest : DelegateTemplateTest(
-    "create-document-delegate-template.json",
-    CreateDocumentDelegateParameters()
-)
+private class CreateDocumentElementTemplateTest :
+    DelegateTemplateTest(
+        "create-document-delegate-template.json",
+        CreateDocumentDelegateParameters(),
+    )
 
-private class SendEmailElementTemplateTest : DelegateTemplateTest(
-    "send-email-delegate-template.json",
-    SendEmailDelegateParameters()
-)
+private class SendEmailElementTemplateTest :
+    DelegateTemplateTest(
+        "send-email-delegate-template.json",
+        SendEmailDelegateParameters(),
+    )
 
-private class DeleteRelationshipLinkElementTemplateTest : DelegateTemplateTest(
-    "delete-relationship-delegate-element-template.json",
-    DeleteRelationshipLinkDelegateParameters()
-)
+private class DeleteRelationshipLinkElementTemplateTest :
+    DelegateTemplateTest(
+        "delete-relationship-delegate-element-template.json",
+        DeleteRelationshipLinkDelegateParameters(),
+    )
 
-private class RelationshipLinkElementTemplateTest : DelegateTemplateTest(
-    "relationship-link-delegate-template.json",
-    RelationshipLinkDelegateParameters()
-)
+private class RelationshipLinkElementTemplateTest :
+    DelegateTemplateTest(
+        "relationship-link-delegate-template.json",
+        RelationshipLinkDelegateParameters(),
+    )
 
-private class RelinkDocumentElementTemplateTest : DelegateTemplateTest(
-    "relink-document-delegate-element-template.json",
-    RelinkDocumentDelegateParameters()
-)
+private class RelinkDocumentElementTemplateTest :
+    DelegateTemplateTest(
+        "relink-document-delegate-element-template.json",
+        RelinkDocumentDelegateParameters(),
+    )
 
-private class SetStatusElementTemplateTest : DelegateTemplateTest(
-    "set-status-delegate-template.json",
-    SetStatusDelegateParameters()
-)
+private class SetStatusElementTemplateTest :
+    DelegateTemplateTest(
+        "set-status-delegate-template.json",
+        SetStatusDelegateParameters(),
+    )
 
-private class SyncAvailableFieldsElementTemplateTest : DelegateTemplateTest(
-    "sync-available-fields-delegate-template.json",
-    SyncAvailableFieldsDelegateParameters()
-)
+private class SyncAvailableFieldsElementTemplateTest :
+    DelegateTemplateTest(
+        "sync-available-fields-delegate-template.json",
+        SyncAvailableFieldsDelegateParameters(),
+    )

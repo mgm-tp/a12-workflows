@@ -1,20 +1,9 @@
 ////
 SPDX-License-Identifier: EUPL-1.2 OR LicenseRef-commercial
-Copyright (c) 2012-2026 mgm technology partners GmbH
-Dual License
-This source file is part of the mgm A12 Platform and available under a choice of two different licenses:
-1. Open-Source License – EUPL v1.2
-You may redistribute and/or modify this file under the terms of the European Union Public License, version 1.2 - see https://eupl.eu/.
-2. Commercial License
-Alternatively, you may obtain a commercial license from mgm technology partners GmbH, that permits use of this software under different terms (including support and maintenance services).
-
-Please contact a12-license@mgm-tp.com for more information.
-
-You must select and comply with exactly one of the above license options.
-
-Warranty Disclaimer (applies to either option)
-THIS SOFTWARE IS PROVIDED “AS IS” AND WITHOUT WARRANTY OF ANY KIND, WHETHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT, EXCEPT WHERE SUCH DISCLAIMERS ARE HELD TO BE LEGALLY INVALID. SEE THE RESPECTIVE LICENSE TEXT FOR DETAILS.
+Copyright (c) 2012-2027 mgm technology partners GmbH
+See LICENSE file for details. For commercial licensing: a12-license@mgm-tp.com
 ////
+
 = Integration
 
 NOTE: For _migration_ of existing projects, see <<anchor-migration-instructions,migration instructions>>.
@@ -148,6 +137,21 @@ The namespace `WorkflowsEvents` contains the following constants:
 
 These constants store the event names used in form or overview models.
 
+[[anchor-cbr-helm-chart]]
+=== Helm Chart
+
+We publish a Helm chart for deploying the Workflows Engine on Kubernetes.
+
+==== Workflows Helm Chart
+
+Group ID: `*com.mgmtp.a12.workflows*`
+
+Chart ID: `*a12-camunda*`
+
+NOTE: The chart version equals the Workflows component version of the release.
+Since Helm A12 Stack chart version 7.2.0, the `a12-camunda` chart is maintained and published by Workflows and is no longer part of the Helm Components version in the Release Overview.
+For the general deployment setup, see the link:/docs/build_and_deployment/a12-stack/index.html[Helm A12 Stack].
+
 [[anchor-cbr-integration-step-by-step]]
 == Integration Step-by-Step Guide
 
@@ -256,6 +260,8 @@ The second parameter `middlewareOptions` allows you to exclude the following mid
 * We recommended you to entirely drop your custom task overview component and the respective registering with the view provider. For any other custom event handler we recommend you to move them to a dedicated middleware.
 
 ... for a setup using the Composable Client API
++
+NOTE: This integration is experimental. `withWorkflows`, `withWorkflowsPlatformSagas` and `withWorkflowsMiddlewares` follow the experimental Composable Client API of A12 Client.
 
 .... We provide `withWorkflows` to integrate both the sagas and middlewares in one go.
 

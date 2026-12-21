@@ -1,9 +1,10 @@
+import com.hierynomus.gradle.license.tasks.LicenseCheck
 import com.hierynomus.gradle.license.tasks.LicenseFormat
 
 apply plugin: "license"
 
 license {
-    header = rootProject.file("asciidoc_copyright_header_community")
+    header = rootProject.file("license_header")
     mapping {
         adoc = "adoc"
     }
@@ -17,6 +18,14 @@ license {
             isMultiline = true
         }
     }
+}
+
+tasks.register('licenseAdoc', LicenseCheck) {
+    source = fileTree(dir: "userguides").include("**/*.adoc")
+}
+
+tasks.named("license") {
+    dependsOn licenseAdoc
 }
 
 tasks.register('licenseFormatAdoc', LicenseFormat) {

@@ -1,39 +1,46 @@
-/**
+/*
  * SPDX-License-Identifier: EUPL-1.2 OR LicenseRef-commercial
- *
- * Copyright (c) 2012-2026 mgm technology partners GmbH
- *
- * Dual License
- * ------------
- * This source file is part of the mgm A12 Platform and available under
- * a choice of two different licenses:
- *
- * 1. Open-Source License – EUPL v1.2
- *    You may redistribute and/or modify this file under the terms of the
- *    European Union Public License, version 1.2 - see https://eupl.eu/.
- *
- * 2. Commercial License
- *    Alternatively, you may obtain a commercial license from
- *    mgm technology partners GmbH, that permits use of this software
- *    under different terms (including support and maintenance services).
- *
- *    Please contact a12-license@mgm-tp.com for more information.
- *
- * You must select and comply with exactly one of the above license options.
- *
- * Warranty Disclaimer (applies to either option)
- * ----------------------------------------------
- * THIS SOFTWARE IS PROVIDED “AS IS” AND WITHOUT WARRANTY OF ANY KIND,
- * WHETHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
- * OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
- * NON-INFRINGEMENT, EXCEPT WHERE SUCH DISCLAIMERS ARE HELD TO BE
- * LEGALLY INVALID. SEE THE RESPECTIVE LICENSE TEXT FOR DETAILS.
+ * Copyright (c) 2012-2027 mgm technology partners GmbH
+ * See LICENSE file for details. For commercial licensing: a12-license@mgm-tp.com
  */
 
+/**
+ * Namespace containing event name constants used by the A12 Workflows integration.
+ *
+ * These string constants represent the A12 client event names that trigger the
+ * corresponding Workflows operations. The Workflows middlewares match `START_PROCESS`,
+ * `CLAIM`, `COMPLETE_TASK` and `SEND_MESSAGE` to bridge the event-driven A12 client
+ * model with Redux actions; `ASSIGN_TASK` is not matched by any of them.
+ *
+ * @example
+ * ```typescript
+ * import { WorkflowsEvents } from "@com.mgmtp.a12.workflows/workflows-core";
+ *
+ * // Check whether an A12 client event is a workflow action:
+ * if (event.name === WorkflowsEvents.COMPLETE_TASK) { ... }
+ * ```
+ */
 export namespace WorkflowsEvents {
+	/**
+	 * Prefix of a task overview event button that starts a new BPMN process instance.
+	 *
+	 * The event must be named `startProcess_<processDefinitionKey>[_<subtype>]`. The optional subtype is passed
+	 * as the process variable `subtype`, and the business key is a random UUID. A bare `"startProcess"` starts
+	 * nothing and only logs an error.
+	 */
 	export const START_PROCESS = "startProcess";
+	/** Task overview row action that claims the task of that row for the logged-in user. */
 	export const CLAIM = "claim";
+	/**
+	 * Event name that triggers completing the current task and advancing the process.
+	 * Named `"proceed"` in the A12 client event model.
+	 */
 	export const COMPLETE_TASK = "proceed";
+	/** Event name that triggers sending a BPMN message to a running process instance. */
 	export const SEND_MESSAGE = "sendMessage";
+	/**
+	 * Reserved event name for assigning a task. No built-in middleware handles it, so an event with this name has
+	 * no effect; assign tasks by dispatching `WorkflowsActions.assignTask.started` or through {@link CLAIM}.
+	 */
 	export const ASSIGN_TASK = "assignTask";
 }
